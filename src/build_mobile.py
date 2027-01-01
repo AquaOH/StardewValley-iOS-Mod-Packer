@@ -13,9 +13,9 @@ def compile_manager(game,host,workspace,output,dotnet='dotnet'):
     refs=workspace/'artifacts/ref'
     refs.mkdir(exist_ok=True,parents=True)
     with zipfile.ZipFile(host) as z:
-        for name in ['Microsoft.iOS.dll','MonoGame.Framework.dll']:
+        for name in ['Microsoft.iOS.dll','MonoGame.Framework.dll','0Harmony.dll']:
             (refs/name).write_bytes(z.read(APP+name))
-    for name in ('StardewModdingAPI.dll','Stardew Valley.dll','smapi-internal/SMAPI.Toolkit.CoreInterfaces.dll'):
+    for name in ('StardewModdingAPI.dll','Stardew Valley.dll','xTile.dll','smapi-internal/SMAPI.Toolkit.CoreInterfaces.dll'):
         shutil.copyfile(game/name,refs/Path(name).name)
     result=subprocess.run([dotnet,'build',str(workspace/'mobile/Manager.csproj'),'-c','Release','--nologo',
                     '-p:NuGetAudit=false','-p:RestoreIgnoreFailedSources=true'],cwd=workspace,

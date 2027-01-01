@@ -30,6 +30,21 @@ try{
     Check(ColorInput.Step(67,-1,1300)==64&&ColorInput.Step(99,1,1300)==100);
     Check(ColorInput.Step(1,-1,1300)==0&&ColorInput.Step(0,-1,0)==0);
     Console.WriteLine("PASS: slider taps, drag endpoints, hold acceleration and clamping.");
+    var tools=new ToolSelection();
+    tools.Request(11,null,1,100);
+    Check(tools.Target(100)==0);
+    tools.Request(11,null,1,105);
+    Check(tools.Target(106)==1);
+    tools.Request(11,8,0,110);
+    Check(tools.Target(111)==8&&tools.Target(1360)==-1);
+    tools.Request(0,null,-1,2000);
+    Check(tools.Target(2001)==11);
+    tools.Clear();
+    Check(tools.Target(2002)==-1);
+    Check(ToolSelection.Lift(21,1125,375,1)==87);
+    Check(ToolSelection.Lift(21,1125,375,1.25)==70);
+    Check(ToolSelection.Lift(0,1125,375,1)==81);
+    Console.WriteLine("PASS: tool tap, rapid L/R, pending selection, expiry, reset, scaled iPhone insets.");
     var lib=new Library(root.FullName);
     string input=Path.Combine(root.FullName,"New.zip");
     void Archive(params (string name,string data)[] entries){

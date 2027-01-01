@@ -38,3 +38,23 @@ internal static class ColorInput
     internal static int Step(int value,int direction,long durationMs)=>
         Math.Clamp(value+direction*(durationMs>=1100?3:1),0,100);
 }
+
+internal sealed class ToolSelection
+{
+    int slot=-1;
+    long expires;
+    internal int Target(long now)=>now<expires?slot:-1;
+    internal void Clear()=>slot=-1;
+    internal void Request(int current,int? direct,int step,long now)
+    {
+        int previous=Target(now);
+        slot=direct??PadInput<int>.Slot(previous>=0?previous:current,step);
+        expires=now+1250;
+    }
+    internal static int Lift(double bottomInset,double gameHeight,double points,double scale)
+    {
+        if(points<=0||scale<=0||gameHeight<=0)return 0;
+        // Leave a margin even while iOS temporarily hides its home indicator.
+        return (int)Math.Ceiling(Math.Max(27,bottomInset+8)*gameHeight/(points*scale));
+    }
+}

@@ -73,6 +73,7 @@ internal sealed partial class ManagerView
         if(win==null||win.Bounds.Width<1||win.Bounds.Height<1)return;
         if(game!=win){game=win;layout="";}
         if(Presenter.PresentedViewController!=null)return;
+        try{ProtectBottomEdge(Presenter);}catch(Exception ex){Report(ex);}
         if(panel!=null||controls!=null||editor!=null){
             var layer=editor??controls??panel!;
             if(layer.Superview!=win)win.AddSubview(layer);
@@ -308,8 +309,9 @@ internal sealed partial class ManagerView
         try{
             if(game==null)return;
             if(UIApplication.SharedApplication.ApplicationState!=UIApplicationState.Active){
-                ReleasePad();return;
+                HideToolbar();ReleasePad();return;
             }
+            UpdateToolbar();
             if(hint!=null&&Environment.TickCount64>hintUntil){hint.RemoveFromSuperview();hint=null;}
             if(editor!=null){
                 if(!ReferenceEquals(Screen,lastMenu))FinishEdit(false);
@@ -498,13 +500,8 @@ internal sealed partial class ManagerView
         Bind(Key("B",rx+gap,y),SButton.Escape);
         Bind(Key("X",rx-gap,y),SButton.C);
         Bind(Key("Y",rx,y-gap),SButton.E);
-        void Tool(int step){
-            var player=Game1.player;
-            if(player!=null&&Screen==null&&!player.UsingTool&&!Game1.eventUp&&!Game1.freezeControls)
-                player.CurrentToolIndex=PadInput<SButton>.Slot(player.CurrentToolIndex,step);
-        }
-        Key("L",x-gap,y-1.6*gap).TouchUpInside+=(_,_)=>Guard(()=>Tool(-1));
-        Key("R",rx+gap,y-1.6*gap).TouchUpInside+=(_,_)=>Guard(()=>Tool(1));
+        Key("L",x-gap,y-1.6*gap).TouchDown+=(_,_)=>Guard(()=>RequestTool(null,-1));
+        Key("R",rx+gap,y-1.6*gap).TouchDown+=(_,_)=>Guard(()=>RequestTool(null,1));
     }
     ClickableComponent? colorRow;
     int colorStep;
