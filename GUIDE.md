@@ -66,7 +66,7 @@ Windows 使用程序旁边的 `output` 和 `mod_library`。Mac 的数据根目�
 - 在 `ErrorLogs/SMAPI-latest.txt` 中查看已加载和跳过的 Mod。启动失败或回到原版时查看 `ErrorLogs/engine-latest.log`。进入标题画面本身不能证明 SMAPI 已正常加载。
 - [上游启动逻辑](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297)只在手机 Mods 目录为空时复制整包里的 Mod。覆盖安装已有版本时，可用「仅导出 Mods.zip」，解压后将内层各 Mod 文件夹合并到手机的 Mods 下。保留 SDViOSTouchControls，避免出现 Mods/Mods。备份后再更换旧版本，避免重复安装同一 Mod。
 - 若大整合包闪退，先减少到 Content Patcher，再分批添加。依赖桌面系统组件、特殊按键或复杂运行时修改的 Mod 可能不兼容。依赖扩展地图的存档不宜在缺 Mod 的情况下保存。
-- 测试包使用 PC 1.6.15、SMAPI 4.5.2、Content Patcher 2.9.1。运行时声明 iOS 14.0 及以上、ARM64。已检查压缩包、权限、清单和资源，尚未在签名后的真机上验证。RAR 和 N 网真实账号下载也未实测。
+- 测试包使用 PC 1.6.15、SMAPI 4.5.2、Content Patcher 2.9.1。运行时声明 iOS 14.0 及以上、ARM64。Windows 打包并签名后，已在 iPhone 13 mini 上验证游戏启动、模组加载、农场操作、地图和快捷键。iPad、RAR 导入和 N 网真实账号下载仍待验证。
 
 ## 原理与来源
 
@@ -78,5 +78,5 @@ Windows 使用程序旁边的 `output` 和 `mod_library`。Mac 的数据根目�
 
 请按 [中文 README 的源码构建步骤](README.zh-CN.md#从源码构建) 准备开发环境。直接从源码启动完整服务时，请先在本机编译手机插件。
 
-- `python -m unittest -v test_core` 运行清单、依赖、压缩包、来源检查、运行时与 N 网模拟测试。
-- 安装 playwright 并准备好本机 Edge 后，`python test_web.py` 在临时目录测试浏览器流程。加上 `--build` 会在临时目录实际打包。浏览器测试使用装有 Content Patcher 的本机游戏，其中 SVE 依赖测试在已安装对应 Mod 时执行。
+- `python -m unittest discover -s src -p 'test_*.py'` 运行清单、依赖、压缩包、来源检查、运行时与 N 网模拟测试。
+- 安装 playwright 并准备好本机 Edge 后，`python src/test_web.py` 在临时目录测试浏览器流程。加上 `--build` 会在临时目录实际打包。浏览器测试使用装有 Content Patcher 的本机游戏，其中 SVE 依赖测试在已安装对应 Mod 时执行。

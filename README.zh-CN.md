@@ -2,15 +2,25 @@
 
 [English](README.md) · **简体中文**
 
-**只提供打包工具。** 仓库和 Release 不包含星露谷游戏本体、IPA、SMAPI 二进制文件、玩家 Mod 或已编译的手机管理器。需要自行准备电脑版游戏和 [SMAPI](https://smapi.io/)。首次打包从 [SDViosport](https://github.com/DeadAKJ/SDViosport/releases/tag/latest) 获取运行时并在本机校验 SHA-256。也可提前将已验证的运行时放在数据目录的 `runtime/StardewValley-iOS.ipa`。
+在 Windows、macOS 或 Linux 上，用自己的《星露谷物语》电脑版、SMAPI 和 Mod 生成个人使用的 iOS IPA。电脑端通过本地网页打包。勾选 **手机 Mod 管理器** 后，可以在 iPhone 或 iPad 上管理模组、使用触控手柄和快捷键。两端均支持简体中文和英文。
 
-生成 IPA 需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。打包器在临时目录里适配 SMAPI 的资源路径和日志功能，保留电脑游戏原文件。勾选「手机 Mod 管理器」时会在本机编译该插件。默认兼容模式支持手动粘贴授权链接和导入 ZIP，手机自动接收 `nxm://` 需要单独开启。
+[下载桌面打包器](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [快速开始](#快速开始) · [升级与排错](#升级与排错) · [手机触控](#手机触控) · [操作指南](GUIDE.md)
 
-在 Windows、macOS 或 Linux 上选择自己的《星露谷物语》PC 版、SMAPI 和 Mod，生成一份供个人签名安装的 iOS IPA。内置的 **XLGIOS Mod Manager** 在游戏标题画面提供 `MODS` 入口，用于在 iPhone 或 iPad 上管理 Mod。电脑和手机界面支持简体中文与 English。
+**桌面打包器 v1.4.2 · 手机管理器 v1.5.2**
 
-[下载最新版](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · 手机插件 1.5.2 · [使用说明](GUIDE.md) · [MITNC-1.1](LICENSE) · [上游 iOS 运行时](https://github.com/DeadAKJ/SDViosport)
+| 更新 | 使用方式 |
+| --- | --- |
+| 启动兼容性 | 补齐游戏依赖，在临时目录适配 SMAPI 的资源路径和日志。默认关闭手机自动接收 `nxm://`，可手动粘贴授权链接。 |
+| 手机模组库 | 在标题画面点 **MODS**，导入 ZIP、检查前置、启停模组或恢复已移除的模组。 |
+| 触控和手柄 | 金色选框跟随当前选项，角色创建支持原位输入和调色，底部工具栏避开 iOS 手势区。 |
+| 快捷键和地图 | 从 Mod 配置识别按键，也能手动添加组合键。选中地图地点可查看说明。 |
+| 剧情、对话与钓鱼 | 可跳过的过场右上角显示 **跳过动画**。按 A 确认当前回答。钓鱼时按住 A 或 X 让绿条上升。 |
 
-> 本工具基于预编译的 SDViosport 运行时组装 IPA，手机管理器作为 SMAPI 插件加载。它不修改 App Store 应用。Windows 已实际生成 IPA，Linux 和 macOS 的 x64、ARM64 版本均通过了本地 Web 服务自检。尚未验证 Mac 图形界面启动、N 网真实账号授权或签名后的 iPhone / iPad 运行效果。
+**打包前准备**　请安装电脑版游戏、[SMAPI](https://smapi.io/) 4.5.0 或更高版本，以及 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。即使不勾选手机管理器，生成 IPA 也需要 SDK。生成的 IPA 需要自行签名安装。
+
+项目使用 [SDViosport](https://github.com/DeadAKJ/SDViosport) 运行时，不修改 App Store 版游戏。仓库和公开下载包均不含游戏本体、IPA、SMAPI 二进制文件、玩家 Mod、编译好的手机插件或个人签名材料。
+
+**实测范围**　在 Windows 上用游戏 1.6.15、SMAPI 4.5.2 和 Content Patcher 2.9.1 打包。个人签名版在 iPhone 13 mini 上成功加载 5 个代码 Mod 和 2 个内容包，测试覆盖标题画面、创建角色、农场操作、工具栏、地图提示和快捷键。macOS 和 Linux 有本地服务自检。Mac 图形启动、iPad 实机运行和 N 网真实账号登录仍待验证。依赖桌面专用库或自绘控件的 Mod 可能需要单独适配。
 
 ## 选择桌面发行包
 
@@ -38,11 +48,12 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 
 ## 快速开始
 
-1. 准备自己安装的 PC 版游戏和 [SMAPI](https://smapi.io/)。本次测试用游戏 1.6.15、SMAPI 4.5.2 与 Content Patcher 2.9.1。管理器最低要求 SMAPI 4.5.0。
+1. 按上方说明准备游戏、SMAPI 和 .NET 8 SDK。可运行 `dotnet --list-sdks` 确认列表中包含 8.x。
 2. 按上表启动程序，打开 [本机 WebUI](http://127.0.0.1:17816/)。旧网页升级后请先刷新。若未自动识别，请选择含 `Stardew Valley.dll` 的游戏目录。macOS 支持选择游戏包或其中的 `Contents/MacOS`。
 3. 确认游戏目录。可以勾选电脑已装的 Mod、导入本地文件，或粘贴 Nexus Mods 链接。电脑端按清单补齐库中已有的必要前置，检测缺失和重复版本。首次建议仅选 Content Patcher。
-4. 点击 **生成 IPA**，在「output」找到 `*-unsigned.ipa` 及同名 JSON 报告。请自行签名安装，例如使用 [Sideloadly](https://sideloadly.io/)。工坊不需要 Apple ID 或签名证书。
-5. 建议先备份重要存档并用新存档测试。如果打包时勾选了「手机 Mod 管理器」，请等游戏载入标题画面，再点左上方的 **MODS** 按钮。
+4. 勾选 **手机 Mod 管理器**，默认保持手机自动接收链接关闭。首次生成 IPA 时会下载并校验 [SDViosport 运行时](https://github.com/DeadAKJ/SDViosport/releases/tag/latest)。也可预先将已校验的运行时放入数据目录的 `runtime/StardewValley-iOS.ipa`。
+5. 点击 **生成 IPA**，在 `output` 里找到 `*-unsigned.ipa` 及同名 JSON 报告。请自行签名安装，例如使用 [Sideloadly](https://sideloadly.io/)。工坊不需要 Apple ID 或签名证书。
+6. 建议先备份重要存档并用新存档测试。如果打包时勾选了「手机 Mod 管理器」，请等游戏载入标题画面，再点左上方的 **MODS** 按钮。
 
 ## 普通账号如何从网页安装
 
@@ -69,8 +80,19 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 **改动在完全退出并重新打开游戏后生效。** 管理器不在已进入农场时修改加载中的 Mod。移除会把原目录移到 `XLGIOS/Backup`，停用会移到 `XLGIOS/Disabled`。核心管理器和触控组件受到保护。更新某个 Mod 前先备份其配置，移除旧版后再装新版。若要移除前置，应先停用依赖它的 Mod。
 
 - 手机只导入 ZIP，每个文件最多 512 MiB，展开后最多 1.5 GiB、3 万项。支持包含多个独立 Mod 的 ZIP。手机端显示缺少的前置，需要自行补齐。电脑端还支持目录、7Z 和 RAR，后两种依赖 7-Zip。
-- [SDViosport 首次运行逻辑](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297)只会在手机的 Mods 目录为空时复制内置 Mod。旧用户请先备份存档和 Mods，更新 IPA 后完全退出游戏，解压工坊在本地生成的 Mods.zip，把整个 `XLGIOS.Manager` 文件夹更新到「文件 → 我的 iPhone / iPad → Stardew Valley → Mods」。正确路径为 `Mods/XLGIOS.Manager/manifest.json`。
-- 若没有看到 MODS，先检查 `ErrorLogs/SMAPI-latest.txt` 和 `ErrorLogs/engine-latest.log`。管理器依赖 SMAPI 成功启动。发生启动崩溃时请在「文件」中把新装的 Mod 移出 Mods 再排查。不要在缺少必要扩展时覆盖保存原存档。
+### 升级与排错
+
+**只覆盖安装 IPA 可能仍会加载旧版手机插件。** [SDViosport](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297) 只在手机 `Mods` 目录为空时复制包内模组。
+
+1. 备份 `Saves` 和 `Mods`，完全退出游戏。如需修复启动问题，请用新版打包器重新生成 IPA，使用相同应用标识签名后覆盖安装。
+2. 在电脑端勾选 **手机 Mod 管理器**，点 **仅导出 Mods.zip**。解压后，将其中的 `Mods/XLGIOS.Manager` 文件夹更新到手机「文件 → 我的 iPhone 或 iPad → Stardew Valley → Mods」。保留其余模组和 `SDViOSTouchControls`。
+3. 确认 `Mods/XLGIOS.Manager/manifest.json` 中的版本是 `1.5.2`，避免多套一层 `Mods/Mods`。重启游戏，在标题画面找 **MODS**。
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 点开 IPA 立即闪退 | 若系统报告提示 `XLGIOSLinks.framework` 签名无效，关闭手机自动接收链接后重新打包、签名。 |
+| 没有 MODS 或部分模组未加载 | 在 `ErrorLogs/SMAPI-latest.txt` 查看管理器版本、已加载模组和缺失前置。SMAPI 没有启动时查看 `ErrorLogs/engine-latest.log`。 |
+| 添加模组后闪退 | 用「文件」将新模组移出 `Mods` 再重启。缺少必要扩展时不要覆盖原存档。 |
 
 ### 手机触控
 
@@ -111,8 +133,8 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 例如在 main 上提交更新后，使用一个尚未占用的版本号。
 
 ~~~sh
-git tag -a v1.3.3 -m "Release v1.3.3"
-git push origin v1.3.3
+git tag -a v1.4.3 -m "Release v1.4.3"
+git push origin v1.4.3
 ~~~
 
 ## 从源码构建
@@ -124,7 +146,8 @@ python -m venv .venv
 $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $python -m pip install -r src/requirements.txt
 & $python -m unittest discover -s src -p 'test_*.py'
-$env:RELEASE_TAG = 'v1.3.3'
+dotnet run --project tests/MobileTests.csproj -c Release
+$env:RELEASE_TAG = 'v1.4.2'
 & $python src/release.py all
 ~~~
 

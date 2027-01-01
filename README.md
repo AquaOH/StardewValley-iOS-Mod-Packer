@@ -2,13 +2,25 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-Build an unsigned iOS IPA on Windows, macOS, or Linux using your own PC copy of Stardew Valley, SMAPI, and mods. The optional **XLGIOS Mod Manager** adds a **MODS** button to the title screen so you can manage mods directly on your iPhone or iPad. Both interfaces support English and Simplified Chinese.
+Build a personal **Stardew Valley IPA** on Windows, macOS or Linux using your PC game, SMAPI and mods. The desktop web interface handles packaging. On iPhone or iPad, the optional **XLGIOS Mod Manager** adds a mod library, touch controls and shortcuts. Both interfaces support English and Simplified Chinese.
 
-[Download the latest release](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [Chinese user guide](GUIDE.md) · [License](LICENSE) · [Upstream iOS runtime](https://github.com/DeadAKJ/SDViosport)
+[Download the desktop packer](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [Build your first IPA](#build-your-first-ipa) · [Upgrade an existing installation](#upgrades-and-troubleshooting) · [Touch controls](#touch-controls) · [中文指南](GUIDE.md)
 
-**Bring your own game and mods.** The repository and release packages exclude the game, IPA files, SMAPI binaries, player mods, and the compiled in-game manager. Your game files and build outputs stay on your computer.
+**Desktop v1.4.2 · In-game manager v1.5.2**
 
-The packer uses [SDViosport](https://github.com/DeadAKJ/SDViosport) to run the PC game on iOS. It leaves the App Store installation untouched. Windows has been tested through IPA creation. The local web service passed self-tests on both x64 and ARM64 versions of macOS and Linux. The macOS graphical launcher, live Nexus account authorization, and gameplay on a signed iPhone or iPad build still need verification.
+| What changed | How to use it |
+| --- | --- |
+| More reliable startup | The packer includes missing PC dependencies and adapts a temporary copy of SMAPI for iOS. Leave automatic `nxm://` handling off for the default compatibility mode. |
+| In-game mod library | Open **MODS** on the title screen to install ZIPs, manage dependencies, or restore removed mods. |
+| Touch and gamepad controls | Use the gold focus ring, edit text in place, adjust character colors, and switch tools above the iOS gesture area. |
+| Shortcuts and map labels | **Keys** detects bindings in mod configs. Select a map marker to view its location details. |
+| Scene, dialogue and fishing controls | Tap **Skip scene** where supported. Confirm a highlighted answer with **A**. Hold **A** or **X** to raise the fishing bar. |
+
+**Before building**, install the PC game, [SMAPI](https://smapi.io/) 4.5.0 or later and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). You need the SDK for every IPA build, including builds without the manager. Sign the resulting IPA separately.
+
+This project uses [SDViosport](https://github.com/DeadAKJ/SDViosport) and leaves the App Store installation untouched. The repository and public downloads exclude game files, IPAs, SMAPI binaries, player mods, compiled mobile plugins and personal signing materials.
+
+**Tested configuration.** Windows generated an IPA from Stardew Valley 1.6.15, SMAPI 4.5.2 and Content Patcher 2.9.1. A signed build ran on an iPhone 13 mini with five code mods and two content packs. Testing covered the title screen, character creation, farm controls, the toolbar, map labels and shortcuts. The macOS and Linux packages have service checks. The macOS graphical launcher, iPad gameplay and live Nexus sign-in remain unverified. Individual mods may require desktop-only libraries or custom controls.
 
 ## Download and launch
 
@@ -22,14 +34,14 @@ Pick the archive for your computer from [Releases](https://github.com/AquaOH/Sta
 | Linux x86_64 | `linux-x64.tar.gz` | Run `./StardewValley-iOS-Mod-Packer` in the extracted folder. |
 | Linux ARM64 | `linux-arm64.tar.gz` | Run `./StardewValley-iOS-Mod-Packer` in the extracted folder. |
 
-The desktop tool includes its runtime. Building an IPA requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The packer adapts SMAPI's content paths and console logging in a temporary directory. Your PC installation stays unchanged.
+The desktop app includes its Python runtime. Extract the full archive before launching it. The packer keeps your PC game files unchanged during IPA creation.
 
 - **macOS** targets macOS 11 or later. The app has an ad hoc signature and has not been signed with an Apple Developer ID or notarized. macOS may block it from opening.
 - **Linux** targets desktop distributions that use glibc. Keep the `lib` directory and preserve executable permissions. Run `./StardewValley-iOS-Mod-Packer --self-test` to check bundled resources and the local service.
 
 ## Build your first IPA
 
-1. Install the PC game and [SMAPI](https://smapi.io/). The tested setup used Stardew Valley 1.6.15, SMAPI 4.5.2, and Content Patcher 2.9.1. The in-game manager requires SMAPI 4.5.0 or later.
+1. Install the prerequisites above. Run `dotnet --list-sdks` to check that an 8.x SDK is available.
 2. Launch the packer and open the [local web interface](http://127.0.0.1:17816/). Refresh any tab left open from a previous version. Select **EN** in the top bar to switch to English.
 3. Check the game version and folder. If detection fails, select **Change folder** and enter the directory containing `Stardew Valley.dll`. On macOS, you can select the game bundle or its `Contents/MacOS` directory.
 4. Select installed mods, import files or folders, or paste a Nexus Mods link. The packer selects required dependencies available in your library and flags missing or duplicate versions. For a first test, start with Content Patcher alone.
@@ -94,9 +106,17 @@ Mobile imports support ZIP files up to 512 MiB, with a maximum of 1.5 GiB unpack
 
 ### Upgrades and troubleshooting
 
-[SDViosport copies bundled mods on first launch](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297) only when the device's Mods folder is empty. To upgrade an existing installation, back up your saves and mods, update the IPA, and fully quit the game. Export **Mods.zip** from the desktop tool with the manager selected. Extract it and copy the entire `XLGIOS.Manager` folder to **Files → On My iPhone or iPad → Stardew Valley → Mods**. Check that the manifest is at `Mods/XLGIOS.Manager/manifest.json`.
+**Updating the IPA alone can leave the old mobile plugin installed.** [SDViosport copies bundled mods](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297) only when the device’s `Mods` folder is empty.
 
-If **MODS** is missing, check `ErrorLogs/SMAPI-latest.txt` and `ErrorLogs/engine-latest.log`. The manager requires SMAPI to start successfully. If the game crashes at launch, move recently added mods out of Mods using Files. Avoid saving over an existing farm while required expansions are missing.
+1. Back up `Saves` and `Mods`, then fully quit the game. For startup fixes, rebuild and sign the IPA with the same app identifier before installing it over the existing app.
+2. In the desktop app, select **In-game mod manager** and export **Mods.zip**. Extract the archive and copy just `Mods/XLGIOS.Manager` into the game’s `Mods` directory in Files. Keep the other mods and `SDViOSTouchControls` in place.
+3. Check that `Mods/XLGIOS.Manager/manifest.json` shows `1.5.2`. Avoid a nested `Mods/Mods` directory. Restart the game and look for **MODS** on the title screen.
+
+| Symptom | What to check |
+| --- | --- |
+| The IPA closes immediately | If the crash report mentions an invalid `XLGIOSLinks.framework` signature, turn off **Receive nxm links on iOS**, rebuild, and sign again. |
+| The manager is missing or mods were skipped | Check `ErrorLogs/SMAPI-latest.txt` for the manager version, loaded mods and missing dependencies. Check `ErrorLogs/engine-latest.log` if SMAPI did not start. |
+| A new mod causes a crash | Move the new mod out of `Mods` using Files and restart. Avoid saving over an existing farm while required expansions are missing. |
 
 ### Touch controls
 
@@ -121,11 +141,11 @@ Touches beginning in the lower-left stick area stay with the stick while you dra
 
 ## Publish a release
 
-After committing your changes to `main`, push an unused tag in the form `vX.Y.Z`. Replace `v1.3.3` in both commands with your chosen version.
+After committing your changes to `main`, push an unused tag in the form `vX.Y.Z`. Replace the example tag below with your chosen version.
 
 ~~~sh
-git tag -a v1.3.3 -m "Release v1.3.3"
-git push origin v1.3.3
+git tag -a v1.4.3 -m "Release v1.4.3"
+git push origin v1.4.3
 ~~~
 
 [GitHub Actions](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/actions/workflows/release.yml) checks the source inventory, runs Python and C# tests, and builds all three platforms in parallel on Windows runners. Windows uses PyInstaller, macOS uses Zig and ad hoc signing, and Linux uses Go. The workflow checks archive contents, architectures, and hashes, then runs service self-tests on both Linux and macOS architectures. Windows runs its self-test during the build.
@@ -141,7 +161,8 @@ python -m venv .venv
 $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $python -m pip install -r src/requirements.txt
 & $python -m unittest discover -s src -p 'test_*.py'
-$env:RELEASE_TAG = 'v1.3.3'
+dotnet run --project tests/MobileTests.csproj -c Release
+$env:RELEASE_TAG = 'v1.4.2'
 & $python src/release.py all
 ~~~
 
