@@ -24,6 +24,12 @@ try{
     Check(FieldLayout.Fit(25,5,62,26,56,4,756,147)==(56d,4d,112d,32d));
     Check(FieldLayout.Fit(785,100,164,48,56,4,756,147)==(592d,76d,164d,48d));
     Console.WriteLine("PASS: inline text position, keyboard clearance and safe-area margins.");
+    Check(ColorInput.DragValue(-2,128)==0&&ColorInput.DragValue(129,128)==100);
+    Check(ColorInput.DragValue(64,128)==50&&ColorInput.DragValue(32,128)==25);
+    Check(ColorInput.Step(67,-1,0)==66&&ColorInput.Step(67,1,0)==68);
+    Check(ColorInput.Step(67,-1,1300)==64&&ColorInput.Step(99,1,1300)==100);
+    Check(ColorInput.Step(1,-1,1300)==0&&ColorInput.Step(0,-1,0)==0);
+    Console.WriteLine("PASS: slider taps, drag endpoints, hold acceleration and clamping.");
     var lib=new Library(root.FullName);
     string input=Path.Combine(root.FullName,"New.zip");
     void Archive(params (string name,string data)[] entries){

@@ -89,6 +89,9 @@ internal sealed partial class ManagerView
             ReleasePad();
             foreach(var item in dock)item.RemoveFromSuperview();
             dock.Clear();
+            if(Screen is CharacterCustomization create){
+                try{AddColorTracks(create);}catch(Exception ex){Report(ex);}
+            }
             double x=l;
             void Top(string label,double width,Action action,string description){
                 var button=Button(label,new CGRect(x,t,width,44),action,true);
@@ -315,6 +318,7 @@ internal sealed partial class ManagerView
             }
             if(panel!=null||controls!=null)return;
             if(!ReferenceEquals(Screen,lastMenu))Attach();
+            RepeatColor();
             TrackFocus();
             if(Game1.keyboardDispatcher?.Subscriber is TextBox box && box.Selected && Screen!=null
                 && Environment.TickCount64>cooldown)Edit(box);
@@ -323,6 +327,7 @@ internal sealed partial class ManagerView
 
     void ReleasePad()
     {
+        StopColor();
         ClearSelection();
         buttons.Clear();
         stick=Vector2.Zero;
@@ -452,7 +457,18 @@ internal sealed partial class ManagerView
             void Nav(string text,double cx,double cy,int direction)
             {
                 var button=Key(text,cx,cy);
-                button.TouchUpInside+=(_,_)=>Guard(()=>Navigate(direction));
+                bool adjusting=false;
+                if(direction is 1 or 3){
+                    button.TouchDown+=(_,_)=>Guard(()=>adjusting=BeginColor(direction));
+                    void Cancel(object? o,EventArgs e){if(adjusting)StopColor();}
+                    button.TouchCancel+=Cancel;
+                    button.TouchDragExit+=Cancel;
+                    button.TouchUpOutside+=Cancel;
+                }
+                button.TouchUpInside+=(_,_)=>Guard(()=>{
+                    if(adjusting){StopColor();adjusting=false;return;}
+                    Navigate(direction);
+                });
             }
             Nav("▲",x,y-gap,0);Nav("▶",x+gap,y,1);Nav("▼",x,y+gap,2);Nav("◀",x-gap,y,3);
             Nav("A",r-1.6*gap,y+gap,4);Nav("B",r-0.6*gap,y,5);
@@ -490,6 +506,75 @@ internal sealed partial class ManagerView
         Key("L",x-gap,y-1.6*gap).TouchUpInside+=(_,_)=>Guard(()=>Tool(-1));
         Key("R",rx+gap,y-1.6*gap).TouchUpInside+=(_,_)=>Guard(()=>Tool(1));
     }
+    ClickableComponent? colorRow;
+    int colorStep;
+    long colorStart,nextColor;
+    static SliderBar? Bar(CharacterCustomization menu,ClickableComponent row)
+    {
+        int index=row.myID-CharacterCustomization.region_colorPicker1;
+        if(index<0||index>=9)return null;
+        var picker=(index/3) switch{
+            0=>menu.eyeColorPicker,1=>menu.hairColorPicker,_=>menu.pantsColorPicker};
+        return (index%3) switch{0=>picker?.hueBar,1=>picker?.saturationBar,_=>picker?.valueBar};
+    }
+    static void ChangeColor(CharacterCustomization menu,ClickableComponent row,SliderBar bar,int value)
+    {
+        menu.currentlySnappedComponent=row;
+        int delta=value-bar.value;
+        if(delta==0)return;
+        // The game's handler queues the corresponding eye, hair or pants
+        // recolor. Finish the remaining drag distance before its next update.
+        menu.gamePadButtonHeld(delta>0?Microsoft.Xna.Framework.Input.Buttons.DPadRight:
+            Microsoft.Xna.Framework.Input.Buttons.DPadLeft);
+        if(value!=bar.value)bar.changeValueBy(value-bar.value);
+    }
+    bool BeginColor(int direction)
+    {
+        if(Screen is not CharacterCustomization menu||menu.getCurrentlySnappedComponent() is not { } row||
+           Bar(menu,row) is not { } bar)return false;
+        colorStep=direction==1?1:-1;
+        colorRow=row;
+        colorStart=Environment.TickCount64;
+        nextColor=colorStart+320;
+        ChangeColor(menu,row,bar,ColorInput.Step(bar.value,colorStep,0));
+        return true;
+    }
+    void RepeatColor()
+    {
+        if(colorRow==null)return;
+        if(Screen is not CharacterCustomization menu||menu.getCurrentlySnappedComponent()!=colorRow||
+           Bar(menu,colorRow) is not { } bar){StopColor();return;}
+        long now=Environment.TickCount64;
+        if(now<nextColor)return;
+        nextColor=now+55;
+        ChangeColor(menu,colorRow,bar,ColorInput.Step(bar.value,colorStep,now-colorStart));
+    }
+    void StopColor()
+    {
+        if(colorRow!=null&&Screen is CharacterCustomization menu&&Bar(menu,colorRow) is { } bar)
+            trace($"Color pad #{colorRow.myID} = {bar.value}");
+        colorRow=null;
+    }
+    void AddColorTracks(CharacterCustomization menu)
+    {
+        int count=0;
+        foreach(var row in menu.colorPickerCCs){
+            if(!Selectable(row)||Bar(menu,row)==null)continue;
+            var track=new UIView(ToPoints(row.bounds)){BackgroundColor=UIColor.Clear};
+            var gesture=new UILongPressGestureRecognizer(g=>Guard(()=>{
+                if(!ReferenceEquals(Screen,menu)||Bar(menu,row) is not { } bar)return;
+                if(g.State is not (UIGestureRecognizerState.Began or UIGestureRecognizerState.Changed or UIGestureRecognizerState.Ended))return;
+                StopColor();
+                var location=g.LocationInView(track);
+                ChangeColor(menu,row,bar,ColorInput.DragValue((double)location.X,(double)track.Bounds.Width));
+                if(g.State==UIGestureRecognizerState.Ended)trace($"Color drag #{row.myID} = {bar.value}");
+            })){MinimumPressDuration=0,AllowableMovement=10000};
+            track.AddGestureRecognizer(gesture);
+            AddDock(track);
+            count++;
+        }
+        trace($"Color tracks ready: {count}");
+    }
     void Navigate(int direction)
     {
         var menu=Screen;
@@ -515,6 +600,8 @@ internal sealed partial class ManagerView
         var page=Page(menu);
         if(page==null||page is SaveGameMenu)return;
         var chosen=Resolve(page);
+        if(page is CharacterCustomization character&&chosen!=null&&Bar(character,chosen)!=null&&direction==4)
+            return; // Selecting a color row must not jump its value to the center.
         if(page is OptionsPage options && chosen!=null && UseOption(options,chosen,direction)){
             TrackFocus();
             return;

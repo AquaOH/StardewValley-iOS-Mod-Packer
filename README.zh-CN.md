@@ -8,7 +8,7 @@
 
 在 Windows、macOS 或 Linux 上选择自己的《星露谷物语》PC 版、SMAPI 和 Mod，生成一份供个人签名安装的 iOS IPA。内置的 **XLGIOS Mod Manager** 在游戏标题画面提供 `MODS` 入口，用于在 iPhone 或 iPad 上管理 Mod。电脑和手机界面支持简体中文与 English。
 
-[下载最新版](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · 手机插件 1.4.1 · [使用说明](GUIDE.md) · [MITNC-1.1](LICENSE) · [上游 iOS 运行时](https://github.com/DeadAKJ/SDViosport)
+[下载最新版](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · 手机插件 1.4.2 · [使用说明](GUIDE.md) · [MITNC-1.1](LICENSE) · [上游 iOS 运行时](https://github.com/DeadAKJ/SDViosport)
 
 > 本工具基于预编译的 SDViosport 运行时组装 IPA，手机管理器作为 SMAPI 插件加载。它不修改 App Store 应用。Windows 已实际生成 IPA，Linux 和 macOS 的 x64、ARM64 版本均通过了本地 Web 服务自检。尚未验证 Mac 图形界面启动、N 网真实账号授权或签名后的 iPhone / iPad 运行效果。
 
@@ -75,6 +75,7 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 ### 手机触控
 
 - 标题画面的 **MODS** 会在游戏上方展开管理器。模组快捷键在 **⚙ → 快捷键**，两者用途不同。
+- 创建角色时可直接拖动眼睛、头发和裤子的调色条。也可用上下键选中一行，点左右键微调，长按连续调节。每组从上到下依次为色相、饱和度和亮度。
 - 点选姓名、农场名或喜爱物品即可原位编辑。用 iOS 键盘上的 **完成** 确认，或轻点空白处收起键盘。只有被键盘遮挡的输入框才会向上移动。
 - 菜单默认显示手柄。金色选框跟随当前选项，方向键移动，A 确认，B 返回，背包界面用 L / R 切换分页。设置页的滑块和加减项可用左右键调节。点 **收起** 切换为直接点按，点 **手柄** 可恢复。部分第三方菜单只支持直接点按。新游戏的开场动画提供「跳过开场」。
 - 进入农场后，左摇杆移动，A 互动，X 使用工具，Y 打开菜单，B 返回，L / R 切换物品栏。**⚙** 可调整按键大小，进农场后还可设置游戏界面缩放。默认操作映射按电脑版标准键位设计。

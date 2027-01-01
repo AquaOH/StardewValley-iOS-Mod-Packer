@@ -30,3 +30,11 @@ internal static class FieldLayout
             Math.Clamp(cy-h/2,top,Math.Max(top,bottom-h)),w,h);
     }
 }
+
+internal static class ColorInput
+{
+    internal static int DragValue(double x,double width)=>
+        (int)Math.Round(100*Math.Clamp(x/Math.Max(width,1),0,1),MidpointRounding.AwayFromZero);
+    internal static int Step(int value,int direction,long durationMs)=>
+        Math.Clamp(value+direction*(durationMs>=1100?3:1),0,100);
+}
