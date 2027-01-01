@@ -86,11 +86,12 @@ internal sealed partial class ManagerView
             activeMap=CurrentMap;
             RemoveMapTip();layout="";
         }
-        var menu=Screen!=null;
+        bool fishing=Screen is BobberBar;
+        var menu=Screen!=null&&!fishing;
         var inset=win.SafeAreaInsets;
         double l=(double)inset.Left+8,t=(double)inset.Top+6,
             r=(double)(win.Bounds.Width-inset.Right)-8,b=(double)(win.Bounds.Height-inset.Bottom)-8;
-        var signature=$"{l}/{t}/{r}/{b}/{AtTitle}/{menu}/{Context.IsWorldReady}/{InIntro}/{padOn}/{menuPad}/{padSize}/{boxes.Count}/{zh}";
+        var signature=$"{l}/{t}/{r}/{b}/{AtTitle}/{menu}/{fishing}/{Context.IsWorldReady}/{InIntro}/{padOn}/{menuPad}/{padSize}/{boxes.Count}/{zh}";
         if(signature!=layout){
             ReleasePad();
             foreach(var item in dock)item.RemoveFromSuperview();
@@ -116,18 +117,16 @@ internal sealed partial class ManagerView
             Top("⚙",44,Settings,L("触控设置","Touch settings"));
             if(Context.IsWorldReady||AtTitle)Top(L("快捷键","Keys"),72,OpenKeys,L("游戏快捷键","Shortcuts"));
             if(activeMap!=null)Top(L("返回","Back"),62,()=>Navigate(5),L("退出地图","Close map"));
-            if(InIntro)Top(L("跳过开场","Skip intro"),98,()=>{
-                if(InIntro)Game1.currentMinigame.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Escape);
-            },L("跳过开场","Skip intro"));
             if(boxes.Count>0)Top(L("键盘","Type"),60,()=>Edit(null),L("输入文字","Type text"));
             if(menu)Top(menuPad?L("收起","Hide"):L("手柄","Pad"),60,()=>{
                 menuPad=!menuPad;Attach();SaveControls();
             },menuPad?L("收起手柄","Hide pad"):L("显示手柄","Show pad"));
             if((menu&&menuPad)||(!menu&&Context.IsWorldReady&&padOn))BuildPad(l,t,r,b,menu);
             layout=signature;
-            trace($"Touch layout: title={AtTitle}, menu={Screen?.GetType().Name??"none"}, fields={boxes.Count}, pad={(menu?menuPad:Context.IsWorldReady&&padOn)}, intro={InIntro}");
+            trace($"Touch layout: title={AtTitle}, menu={Screen?.GetType().Name??"none"}, fields={boxes.Count}, pad={(menu?menuPad:Context.IsWorldReady&&padOn)}, fishing={fishing}, intro={InIntro}");
         }
         foreach(var v in dock)win.BringSubviewToFront(v);
+        if(skipButton!=null)win.BringSubviewToFront(skipButton);
         try{SyncLegacy();}catch(Exception ex){Report(ex);}
         if(firstAttach && dock.Count>0){
             firstAttach=false;
@@ -310,12 +309,14 @@ internal sealed partial class ManagerView
     internal void AfterTick()
     {
         try{
+            EndFishingTick();
             if(game==null)return;
             if(delivered)ReleaseShortcut();
             if(UIApplication.SharedApplication.ApplicationState!=UIApplicationState.Active){
-                ReleaseShortcut();HideToolbar();ReleasePad();return;
+                ReleaseShortcut();HideToolbar();ReleasePad();HideSkip();return;
             }
             UpdateLegacy();
+            try{UpdateSkip();}catch(Exception ex){HideSkip();Report(ex);}
             if(legacy)return;
             UpdateToolbar();
             if(hint!=null&&Environment.TickCount64>hintUntil){hint.RemoveFromSuperview();hint=null;}
@@ -386,7 +387,7 @@ internal sealed partial class ManagerView
     {
         if(game==null||(!menuPad&&CurrentMap==null)||panel!=null||controls!=null||editor!=null)return;
         var page=Page(Screen);
-        if(page==null||page is SaveGameMenu||page is DialogueBox { isQuestion:false }){
+        if(page==null||page is SaveGameMenu or BobberBar||page is DialogueBox { isQuestion:false }){
             if(selection!=null)ClearSelection();
             return;
         }
@@ -460,8 +461,11 @@ internal sealed partial class ManagerView
             };
             void Stop(object? sender,EventArgs e){buttons.Up(code);key.BackgroundColor=dark;}
             void Cancel(object? sender,EventArgs e){buttons.Cancel(code);key.BackgroundColor=dark;}
-            key.TouchUpInside+=Stop;key.TouchUpOutside+=Cancel;key.TouchCancel+=Cancel;key.TouchDragExit+=Cancel;
-            key.TouchDragEnter+=(_,_)=>{buttons.Down(code);key.BackgroundColor=green;};
+            key.TouchUpInside+=Stop;key.TouchUpOutside+=Stop;key.TouchCancel+=Cancel;
+            if(Screen is not BobberBar){
+                key.TouchDragExit+=Cancel;
+                key.TouchDragEnter+=(_,_)=>{buttons.Down(code);key.BackgroundColor=green;};
+            }
         }
         if(menu){
             void Nav(string text,double cx,double cy,int direction)
@@ -516,6 +520,7 @@ internal sealed partial class ManagerView
         Bind(Key("B",rx+gap,y),SButton.Escape);
         Bind(Key("X",rx-gap,y),SButton.C);
         Bind(Key("Y",rx,y-gap),SButton.E);
+        if(Screen is BobberBar)return;
         Key("L",x-gap,y-1.6*gap).TouchDown+=(_,_)=>Guard(()=>RequestTool(null,-1));
         Key("R",rx+gap,y-1.6*gap).TouchDown+=(_,_)=>Guard(()=>RequestTool(null,1));
     }
@@ -613,6 +618,10 @@ internal sealed partial class ManagerView
         var page=Page(menu);
         if(page==null||page is SaveGameMenu)return;
         var chosen=Resolve(page);
+        if(page is DialogueBox {isQuestion:true} question){
+            HandleQuestion(question,chosen,direction);
+            return;
+        }
         if(page is MapPage map){
             NavigateMap(map,chosen,direction);
             return;
@@ -665,15 +674,76 @@ internal sealed partial class ManagerView
         if(!page.IsDropdownActive())page.releaseLeftClick(point.X,point.Y);
         return true;
     }
+    void HandleQuestion(DialogueBox question,ClickableComponent? chosen,int direction)
+    {
+        if(question.transitioning||question.questionFinishPauseTimer>0||
+           question.responses==null||question.responseCC==null)return;
+        int count=Math.Min(question.responses.Length,question.responseCC.Count);
+        if(count==0)return;
+        int index=chosen==null?-1:question.responseCC.IndexOf(chosen);
+        if(direction<4){
+            index=DialogueChoice.Move(index,count,direction);
+            question.currentlySnappedComponent=question.responseCC[index];
+            question.selectedResponse=index;
+            TrackFocus();
+            return;
+        }
+        if(!DialogueChoice.CanConfirm(index,count,chosen?.myID??-1))return;
+        // A touch doesn't hover over the answer before confirming it. Synchronize
+        // the actual response and the snapped item immediately before the click.
+        question.selectedResponse=index;
+        var center=question.responseCC[index].bounds.Center;
+        question.receiveLeftClick(center.X,center.Y);
+        trace($"Question A: choice={index}, accepted={question.transitioning||Screen!=question}");
+    }
+
+    // BobberBar.update reads the previous mouse button directly; its menu
+    // receiveLeftClick is empty. Limit this pulse to the active fishing tick.
+    Microsoft.Xna.Framework.Input.MouseState? beforeReel;
+    Microsoft.Xna.Framework.Input.MouseState reelPress;
+    bool wasReeling;
+    int reelReports;
+    void FishingTick(IInputHelper inputHelper)
+    {
+        if(!buttons.Active)return;
+        bool reel=false;
+        buttons.Tick(key=>{
+            if(key is SButton.X or SButton.C)reel=true;
+            else inputHelper.Press(key);
+        });
+        if(!reel)return;
+        var mouse=Game1.oldMouseState;
+        if(mouse.LeftButton==Microsoft.Xna.Framework.Input.ButtonState.Pressed)return;
+        beforeReel=mouse;
+        reelPress=new Microsoft.Xna.Framework.Input.MouseState(mouse.X,mouse.Y,mouse.ScrollWheelValue,
+            Microsoft.Xna.Framework.Input.ButtonState.Pressed,mouse.MiddleButton,mouse.RightButton,
+            mouse.XButton1,mouse.XButton2);
+        Game1.oldMouseState=reelPress;
+    }
+    void EndFishingTick()
+    {
+        if(beforeReel is { } old){
+            if(Game1.oldMouseState.Equals(reelPress))Game1.oldMouseState=old;
+            beforeReel=null;
+        }
+        if(Screen is BobberBar fishing){
+            if(fishing.buttonPressed!=wasReeling&&reelReports++<12)
+                trace($"Fishing: pressed={fishing.buttonPressed}");
+            wasReeling=fishing.buttonPressed;
+        }else{wasReeling=false;reelReports=0;}
+    }
     internal void Input(IInputHelper inputHelper)
     {
         if(activeChord!=null)Guard(()=>DispatchShortcut(inputHelper));
         if(legacy)return;
-        if(game==null||panel!=null||editor!=null||controls!=null||Screen!=null||!Context.IsWorldReady||!padOn)return;
+        if(game==null||panel!=null||editor!=null||controls!=null||!Context.IsWorldReady||!padOn)return;
         try{
             if(UIApplication.SharedApplication.ApplicationState!=UIApplicationState.Active){
                 ReleasePad();return;
             }
+            if(!ReferenceEquals(Screen,lastMenu)){ReleasePad();return;}
+            if(Screen is BobberBar){FishingTick(inputHelper);return;}
+            if(Screen!=null)return;
             if(stick.Y<-.32f)inputHelper.Press(SButton.W);
             if(stick.X>.32f)inputHelper.Press(SButton.D);
             if(stick.Y>.32f)inputHelper.Press(SButton.S);

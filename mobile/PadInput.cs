@@ -1,5 +1,25 @@
 namespace XLGIOS;
 
+internal static class DialogueChoice
+{
+    internal static int Move(int index,int count,int direction)
+    {
+        if(count<1)return -1;
+        if(index<0||index>=count)return 0;
+        return Math.Clamp(index+(direction is 0 or 3?-1:1),0,count-1);
+    }
+    internal static bool CanConfirm(int index,int count,int id)=>index>=0&&index<count&&index==id;
+}
+
+internal static class SkipPolicy
+{
+    internal static bool CanSkipEvent(bool running,bool skippable,bool skipped,bool choosing,bool otherMenu)
+        =>running&&skippable&&!skipped&&!choosing&&!otherMenu;
+
+    internal static bool SameScene(object? shown,object? current,object? previous)
+        =>shown!=null&&ReferenceEquals(shown,current)&&!ReferenceEquals(previous,current);
+}
+
 internal static class TouchZones
 {
     // Prefer a direct hit on the smallest region. Allow a short halo for tiny

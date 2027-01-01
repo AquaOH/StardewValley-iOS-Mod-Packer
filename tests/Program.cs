@@ -46,6 +46,22 @@ try{
     Check(ToolSelection.Lift(0,1125,375,1)==81);
     Console.WriteLine("PASS: tool tap, rapid L/R, pending selection, expiry, reset, scaled iPhone insets.");
     var lib=new Library(root.FullName);
+    Check(DialogueChoice.Move(0,2,2)==1&&DialogueChoice.Move(1,2,0)==0);
+    Check(DialogueChoice.Move(0,2,0)==0&&DialogueChoice.Move(1,2,2)==1);
+    Check(DialogueChoice.CanConfirm(1,2,1)&&DialogueChoice.CanConfirm(0,2,0));
+    Check(!DialogueChoice.CanConfirm(-1,2,-1)&&!DialogueChoice.CanConfirm(1,2,0)&&!DialogueChoice.CanConfirm(2,2,2));
+    var fishingKeys=new PadInput<string>();
+    fishingKeys.Down("A");int presses=0;
+    for(int tick=0;tick<60;tick++)fishingKeys.Tick(k=>presses++);
+    fishingKeys.Up("A");fishingKeys.Tick(k=>presses++);
+    Check(presses==60&&!fishingKeys.Active);
+    Console.WriteLine("PASS: dialogue response bounds, mismatched selection and sustained fishing input.");
+    for(int bits=0;bits<32;bits++)
+        Check(SkipPolicy.CanSkipEvent((bits&1)!=0,(bits&2)!=0,(bits&4)!=0,(bits&8)!=0,(bits&16)!=0)==(bits==3));
+    var scene=new object();
+    Check(SkipPolicy.SameScene(scene,scene,null)&&!SkipPolicy.SameScene(scene,new object(),null));
+    Check(!SkipPolicy.SameScene(null,null,null)&&!SkipPolicy.SameScene(scene,scene,scene));
+    Console.WriteLine("PASS: scene eligibility, dialogue choices, scene changes and duplicate skip prevention.");
     Check(TouchZones.MapHit(10,10,0,0,15,15)<TouchZones.MapHit(10,10,0,0,25,25));
     Check(double.IsPositiveInfinity(TouchZones.MapHit(200,200,0,0,20,20)));
     Check(double.IsPositiveInfinity(TouchZones.DirectionCost(-15,0,1)));

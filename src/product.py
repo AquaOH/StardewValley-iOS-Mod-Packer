@@ -12,7 +12,7 @@ def version(raw):
         raise ValueError('Expected vMAJOR.MINOR.PATCH')
     return raw.removeprefix('v')
 
-VERSION=version((PAYLOAD/'version.txt').read_text('ascii').strip() if DISTRIBUTED else os.environ.get('RELEASE_TAG','v1.4.0'))
+VERSION=version((PAYLOAD/'version.txt').read_text('ascii').strip() if DISTRIBUTED else os.environ.get('RELEASE_TAG','v1.4.2'))
 PREFIX=f'{NAME}-v{VERSION}'
 TARGETS=('windows-x64','macos-arm64','macos-x64','linux-x64','linux-arm64')
 def filename(platform):
