@@ -1,0 +1,91 @@
+using XLGIOS;
+using System.IO.Compression;
+using System.Text;
+using System.Net;
+using System.Text.Json;
+static void Check(bool valid){if(!valid)throw new Exception("check failed");}
+static void Throws(string reason,Action act){
+    try{act();}catch(InvalidDataException ex) when(ex.Message==reason){return;}
+    throw new Exception("Expected "+reason);
+}
+var root=Directory.CreateTempSubdirectory("xlg-ios-check-");
+try{
+    var lib=new Library(root.FullName);
+    string input=Path.Combine(root.FullName,"New.zip");
+    void Archive(params (string name,string data)[] entries){
+        using var z=new ZipArchive(File.Create(input),ZipArchiveMode.Create);
+        foreach(var x in entries){
+            using var file=z.CreateEntry(x.name).Open();
+            file.Write(Encoding.UTF8.GetBytes(x.data));
+        }
+    }
+    string Manifest(string id,string? loader=null)=>JsonSerializer.Serialize(new{
+        Name=id,Version="1.0.0",UniqueID=id,EntryDll=loader==null?"Mod.dll":null,
+        ContentPackFor=loader==null?null:new{UniqueID=loader}});
+    Archive(("Many/A/manifest.json",Manifest("One")),("Many/A/Mod.dll","DATA"),
+        ("Many/B/manifest.json",Manifest("Two","One")));
+    var result=lib.Install(input);
+    Check(result.Count==2);
+    var first=lib.Read().Single(x=>x.Id=="One");
+    var second=lib.Read().Single(x=>x.Id=="Two");
+    Throws("duplicate",()=>lib.Install(input));
+    Throws("required",()=>lib.Change(first));
+    lib.Change(second);lib.Change(first);
+    Check(lib.Read().All(x=>!x.Enabled));
+    Throws("missing",()=>lib.Change(lib.Read().Single(x=>x.Id=="Two")));
+    lib.Change(lib.Read().Single(x=>x.Id=="One"));
+    lib.Change(lib.Read().Single(x=>x.Id=="Two"));
+    Check(lib.Read().All(x=>x.Enabled));
+    lib.Change(second,true);
+    Check(lib.Read().Count==1&&Directory.EnumerateFiles(Path.Combine(lib.Root,"Backup"),"manifest.json",SearchOption.AllDirectories).Any());
+    lib.Restore(lib.Backups().Single());
+    Check(!lib.Read().Single(x=>x.Id=="Two").Enabled);
+    lib.Change(lib.Read().Single(x=>x.Id=="Two"),true);
+    Archive(("manifest.json",Manifest("XLGIOS.Manager")),("Mod.dll","DATA"));
+    Throws("protected",()=>lib.Install(input));
+    Archive(("../evil","a"));
+    Throws("unsafe",()=>lib.Install(input));
+    Archive(("M/manifest.json",Manifest("Three")),("M/Mod.dll","DATA"),("A/manifest.json",Manifest("One")),("A/Mod.dll","DATA"));
+    Throws("duplicate",()=>lib.Install(input));
+    Check(lib.Read().Count==1);
+    Archive(("manifest.json",Manifest("Simple","One")));
+    Check(lib.Install(input).Count==1);
+    Console.WriteLine("PASS: multi-mod ZIP, install, dependencies, disable, re-enable, backup, duplicate, traversal, protected IDs, atomic rejection.");
+    var l=Link.Parse("https://www.nexusmods.com/stardewvalley/mods/1915?tab=files&file_id=200");
+    Check(l.File==200 && l.Mod==1915);
+    Check(l.Approval(200)=="https://www.nexusmods.com/stardewvalley/mods/1915?tab=files&file_id=200&nmm=1");
+    Throws("link",()=>l.Approval(201));
+    var testCallback=Link.Parse($"nxm://stardewvalley/mods/1915/files/200?key=test&expires={DateTimeOffset.UtcNow.ToUnixTimeSeconds()+600}&user_id=123");
+    Throws("account",()=>testCallback.Check("456"));
+    testCallback.Check("123");
+    Throws("link",()=>Link.Parse("nxm://stardewvalley/mods/1/files/2?key=a&key=b&expires=2090000000"));
+    Throws("expired",()=>Link.Parse("nxm://stardewvalley/mods/1915/files/200?key=demo&expires=1"));
+    Throws("link",()=>Link.Parse("https://evil.test/stardewvalley/mods/1915"));
+    var nxm=Link.Parse($"nxm://stardewvalley/mods/1915/files/200?key=demo&expires={DateTimeOffset.UtcNow.ToUnixTimeSeconds()+600}");
+    var client=new Nexus(new Fake());
+    await client.Login("mock-api-key");
+    Check(client.User?.Name=="demo");
+    var files=await client.Lookup(nxm);
+    Check(files.Count==1 && files[0].Id==200);
+    string saved=await client.Download(nxm,200,root.FullName);
+    Check(File.ReadAllText(saved)=="data");
+    client.Logout();Check(client.User==null);
+    Console.WriteLine("PASS: Nexus parsing, mock login, files, authorized transfer, CDN isolation, logout.");
+}finally{root.Delete(true);}
+
+sealed class Fake:HttpMessageHandler
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct){
+        Uri u=req.RequestUri!;
+        bool api=u.Host=="api.nexusmods.com";
+        if(api!=req.Headers.Contains("apikey"))throw new Exception("Key exposure");
+        string body=u.AbsolutePath switch{
+            "/v1/users/validate.json"=>"{\"name\":\"demo\",\"is_premium\":false}",
+            "/v1/games/stardewvalley/mods/1915/files.json"=>"{\"files\":[{\"file_id\":200,\"name\":\"sample\",\"version\":\"1.0\"}]}",
+            "/v1/games/stardewvalley/mods/1915/files/200/download_link.json" when u.Query.Contains("key=demo")=>"[{\"URI\":\"https://files.nexus-cdn.com/test\"}]",
+            "/test"=>"data",
+            _=>throw new Exception("Unknown request")
+        };
+        return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(body)});
+    }
+}

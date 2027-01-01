@@ -1,0 +1,154 @@
+name: Build and publish desktop releases
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - id: version
+        name: Validate release tag and source inventory
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
+        run: |
+          python - <<'PY'
+          import os,sys,subprocess
+          sys.path.insert(0,'src')
+          from product import version
+          from desktop_check import check_repo
+          check_repo()
+          with open(os.environ["GITHUB_OUTPUT"],"a") as output:
+              print("tag=v"+version(os.environ["TAG"]), file=output)
+          PY
+      - name: Run offline unit tests
+        run: |
+          python -m pip install -r src/requirements.txt
+          python -m unittest discover -s src -p 'test_*.py'
+          dotnet run --project tests/MobileTests.csproj -c Release -p:NuGetAudit=false
+
+  build:
+    name: Build ${{ matrix.platform }}
+    needs: validate
+    # One pinned Windows toolchain, with Go and Zig cross-compilers for the Unix targets.
+    runs-on: windows-2025
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows, macos, linux]
+    env:
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - if: matrix.platform == 'linux'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Install build dependencies
+        run: python -m pip install -r src/requirements.txt
+      - name: Compile, package and inspect archive contents
+        run: python src/release.py ${{ matrix.platform }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packer-${{ matrix.platform }}
+          path: dist/StardewValley-iOS-Mod-Packer-${{ needs.validate.outputs.tag }}-${{ matrix.platform }}-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+
+  smoke:
+    name: Test on ${{ matrix.runner }}
+    needs: [validate, build]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, platform: linux, arch: x64}
+          - {runner: ubuntu-24.04-arm, platform: linux, arch: arm64}
+          - {runner: macos-15, platform: macos, arch: arm64}
+          - {runner: macos-15-intel, platform: macos, arch: x64}
+    env:
+      APP: StardewValley-iOS-Mod-Packer
+      TAG: ${{ needs.validate.outputs.tag }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packer-${{ matrix.platform }}
+      - name: Check native Linux launcher and local HTTP API
+        if: matrix.platform == 'linux'
+        run: |
+          tar xzf "$APP-$TAG-linux-$ARCH.tar.gz"
+          "./$APP/$APP" --self-test
+      - name: Check Mac application and embedded service
+        if: matrix.platform == 'macos'
+        run: |
+          ditto -x -k "$APP-$TAG-macos-$ARCH.zip" .
+          base="$APP/$APP.app/Contents"
+          test -x "$base/MacOS/$APP"
+          plutil -lint "$base/Info.plist"
+          "$base/Resources/python/bin/python3.13" -I -B -X utf8 "$base/Resources/src/start.py" --self-test
+
+  publish:
+    name: Verify all five packages and publish
+    if: github.ref_type == 'tag'
+    needs: [validate, build, smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.validate.outputs.tag }}
+      APP: StardewValley-iOS-Mod-Packer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: packer-*
+          merge-multiple: true
+          path: dist
+      - name: Audit contents and compute SHA-256
+        run: |
+          python3 desktop/verify.py
+          cd dist
+          sha256sum --check SHA256SUMS.txt
+      - name: Create the release with only approved files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          gh release create "$RELEASE_TAG" --verify-tag --title "Stardew Valley iOS Mod Packer $RELEASE_TAG" \
+            --notes-file ../.github/release-notes.md \
+            "$APP-$RELEASE_TAG-windows-x64.zip" \
+            "$APP-$RELEASE_TAG-macos-arm64.zip" "$APP-$RELEASE_TAG-macos-x64.zip" \
+            "$APP-$RELEASE_TAG-linux-arm64.tar.gz" "$APP-$RELEASE_TAG-linux-x64.tar.gz" SHA256SUMS.txt

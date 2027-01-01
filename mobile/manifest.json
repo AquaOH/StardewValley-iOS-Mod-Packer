@@ -1,0 +1,10 @@
+{
+  "Name": "XLGIOS Mod Manager",
+  "Author": "XLGIOS contributors",
+  "Version": "1.2.0",
+  "Description": "Manage installed mods and import ZIP files from the iOS title screen.",
+  "UniqueID": "XLGIOS.Manager",
+  "EntryDll": "XLGIOS.Manager.dll",
+  "MinimumApiVersion": "4.5.0",
+  "UpdateKeys": []
+}

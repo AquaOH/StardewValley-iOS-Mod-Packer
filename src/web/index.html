@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="valley-ipa" content="%%TOKEN%%">
+<title>Stardew Valley iOS Mod Packer</title><link rel="icon" href="/leaf.svg">
+<link rel="stylesheet" href="/app.css"><script defer src="/i18n.js"></script><script defer src="/app.js"></script><script defer src="/account.js"></script><script defer src="/nxm.js"></script>
+</head>
+<body>
+<header><div class="frame nav">
+  <div class="brand"><img src="/leaf.svg" alt="" width="34">星露谷 <span>IPA 工坊</span></div>
+  <div class="actions"><button class="flat" id="language">EN</button><button id="openHelp" class="flat"><i data-i="help"></i>使用说明</button><button id="openSettings" class="flat"><i data-i="settings"></i>设置</button><button id="quit" class="flat" title="关闭本地服务" aria-label="关闭本地服务"><i data-i="power"></i></button></div>
+</div></header>
+<main class="frame">
+  <section class="banner">
+    <div class="eyebrow"><span class="dot"></span><span id="detected">正在读取本机游戏</span></div>
+    <h1>星露谷物语</h1>
+    <div class="versions"><span id="gameVer">Steam</span><span id="apiVer">SMAPI</span><button class="flat" id="changeGame">更换目录 <i data-i="right"></i></button></div>
+  </section>
+  <div class="layout">
+    <div class="left">
+      <section class="box imports">
+        <div class="line"><h2>添加 Mod</h2><button id="keyBtn" class="link"><i data-i="key"></i><span id="keyLabel">登录 N 网</span></button></div>
+        <div class="remote"><div class="input"><i data-i="link"></i><input type="text" id="nexus" placeholder="粘贴 N 网 Mod 链接或 nxm:// 链接" aria-label="N 网 Mod 链接" autocomplete="off" spellcheck="false"></div><button id="lookup" class="dark">解析链接</button></div>
+        <div id="found" hidden></div>
+        <div id="nxmQueue" hidden aria-live="polite"></div>
+        <div id="nxmHint" hidden class="note" role="status"></div>
+        <div class="drop" id="drop">
+          <div class="uploadIcon"><i data-i="upload"></i></div>
+          <div class="dropText"><strong>拖入 Mod 压缩包</strong><small>ZIP、7Z、RAR · 可多选</small></div>
+          <div class="actions"><button id="browse">选择文件</button><button id="browseFolder">添加文件夹</button></div>
+          <input type="file" id="file" accept=".zip,.7z,.rar" hidden multiple>
+          <input type="file" id="folder" webkitdirectory multiple hidden>
+        </div>
+        <div id="importStatus" class="note" role="status" hidden></div>
+      </section>
+      <section class="box lib">
+        <div class="line"><h2>Mod 库 <small class="count" id="total">0</small></h2><div class="actions">
+        <button id="showLibrary" class="flat" title="打开已导入的 Mod 目录" aria-label="打开导入目录"><i data-i="folder"></i></button><button id="reload" class="flat" title="重新扫描" aria-label="重新扫描"><i data-i="refresh"></i></button></div></div>
+        <div class="line filters"><div class="tabs"><button data-tab="all" class="active">全部</button><button data-tab="import">已导入</button><button data-tab="selected">已选</button></div>
+          <div class="input search"><i data-i="search"></i><input type="search" id="search" placeholder="搜索名称、作者或 ID" aria-label="搜索 Mod"></div>
+        </div>
+        <div id="issues" class="note" hidden></div>
+        <div id="list"></div>
+      </section>
+    </div>
+    <aside class="box">
+      <div class="line"><h2>打包清单</h2><span class="pill">iOS · ARM64</span></div>
+      <div class="builtin"><i data-i="box"></i><div>游戏本体 <small>含完整 Content 资源</small></div><i data-i="check"></i></div>
+      <div class="builtin"><i data-i="phone"></i><div>SMAPI 与触控组件<small>SDViosport · <span id="iosVer">iPhone / iPad</span></small></div><i data-i="check"></i></div>
+      <label class="builtin"><i data-i="settings"></i><div>手机 Mod 管理器<small>标题画面 → MODS · 中文 / EN</small></div><input id="includeManager" type="checkbox" checked style="margin-left:auto;accent-color:#226446"></label>
+      <p id="localSetup" class="footnote" hidden>首次打包会从 GitHub 下载并校验 iOS 运行时。手机管理器在本机编译，需要 .NET 8 SDK。取消勾选可使用基础打包。</p>
+      <div class="line chosen"><strong id="chosen">已选 0 个 Mod</strong><button class="link" id="clear">清空选择</button></div>
+      <div id="selected"></div>
+      <label class="config"><input type="checkbox" id="config">沿用 Mod 的 config.json</label>
+      <div id="problems" role="alert" hidden></div>
+      <div class="line estimate"><span>预计打包体积</span><b id="size">—</b></div>
+      <button id="build" class="primary" disabled><i data-i="package"></i>生成 IPA</button>
+      <div id="progress" hidden aria-live="polite"><progress max="100"></progress><span id="phase"></span></div>
+      <div id="result" hidden></div>
+      <div class="line out"><button class="flat" id="modsZip">仅导出 Mods.zip</button><button class="flat" id="openOut"><i data-i="folder"></i>输出目录</button></div>
+      <p class="footnote">生成的 IPA 需另行签名安装。首次启动会将所选 Mod 复制到空的 Mods 目录。<button class="link" id="more">了解兼容性</button></p>
+    </aside>
+  </div>
+  <footer><span>Stardew Valley iOS Mod Packer <b id="release"></b></span><span>基于 <a target="_blank" rel="noopener noreferrer" href="https://github.com/DeadAKJ/SDViosport">SDViosport</a></span></footer>
+</main>
+<dialog id="settings">
+  <div class="line"><h2>设置</h2><button class="flat close" aria-label="关闭"><i data-i="x"></i></button></div>
+  <label>电脑游戏目录<input id="gamePath" autocomplete="off"></label>
+  <p>请选择装有 SMAPI 的星露谷根目录。程序只读取本体与 Mod，不复制电脑版存档。</p>
+  <button id="settingsAccount" class="link">管理 N 网账号</button>
+  <div class="line"><strong>nxm://</strong><span id="protocolState"></span><button id="protocolToggle"></button></div>
+  <p id="protocolInfo"></p>
+  <div id="settingMsg" class="note" hidden></div>
+  <div class="actions end"><button class="close">取消</button><button class="dark" id="save">应用设置</button></div>
+</dialog>
+<dialog id="account">
+  <div class="line"><h2>Nexus Mods</h2><button class="flat close" aria-label="关闭"><i data-i="x"></i></button></div>
+  <div id="accountSigned" hidden>
+    <div class="profile"><div class="avatar" id="avatar"></div><div><h3 id="username"></h3><small id="tier"></small></div></div>
+    <p>账号仅在当前网页使用，刷新页面即退出。手机端需要单独登录。</p>
+    <div class="actions end"><button id="logout">退出登录</button><button class="close dark">完成</button></div>
+  </div>
+  <div id="accountGuest">
+  <p>在 N 网官网登录并获取个人 API Key。工坊通过官方接口验证账号，不收集密码。</p>
+    <button id="sso" class="primary" hidden>通过 Nexus Mods 授权登录 ↗</button>
+    <label>个人 API Key<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴密钥，请勿输入账号密码"></label>
+    <p><a target="_blank" rel="noopener noreferrer" href="https://www.nexusmods.com/users/myaccount?tab=api">登录官网并获取密钥 ↗</a></p>
+    <p>密钥仅在当前页面使用，不会写入文件或 IPA。普通账号可使用授权的 nxm 链接或手动下载。</p>
+    <div id="loginMsg" class="note" role="status" hidden></div>
+    <div class="actions end"><button class="close">取消</button><button id="login" class="dark">验证并登录</button></div>
+  </div>
+</dialog>
+<dialog id="help">
+  <div class="line"><h2>从选 Mod 到首次启动</h2><button class="flat close" aria-label="关闭"><i data-i="x"></i></button></div>
+  <h3>1　准备游戏</h3><p>使用自己的 PC 版星露谷 1.6.15 和 SMAPI。程序复用第三方 SDViosport 的 iOS 运行时，不修改 App Store 版，也不会将本体或存档上传。</p>
+  <h3>2　添加可信的 Mod</h3><p>N 网链接可以匹配已安装的 Mod。填写个人 API Key 后可查看文件，按账号权限下载。也能拖入压缩包、选择已解压的 Mod 文件夹。勾选后自动带上库里能找到的必要前置。建议先用 Content Patcher 测试，再分批加其他 Mod。</p>
+  <p>普通账号选好文件后点「官网授权并安装」，在 N 网点 Slow Download 并允许打开工坊。也可从官网的 Mod Manager Download 进入。临时授权由官网生成，不能用地址替换生成。</p>
+  <h3>3　签名并安装</h3><p>点击「生成 IPA」，在输出目录找到 unsigned.ipa。使用自己的签名方式安装，例如在 Windows 的 <a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer">Sideloadly</a> 中选择设备和 IPA。这里不需要 Apple ID。首次建议用新存档，先备份旧存档。</p>
+  <h3>4　检查加载情况</h3><p>在 iOS「文件」→「我的 iPhone」→「Stardew Valley」查看 ErrorLogs。已有 Mods 时，覆盖安装不会同步新选择。可导出 Mods.zip，解压后合并需要的子目录，保留 SDViOSTouchControls。不要在 Mods 下再套一层 Mods。</p>
+  <h3>5　手机管理器</h3><p>在游戏标题画面点 MODS。可导入 ZIP、登录 N 网、解析链接、启用或停用 Mod。完全关闭游戏后重新打开以应用变更。旧版升级时可从 Mods.zip 单独复制 XLGIOS.Manager 到手机的 Mods 目录。</p>
+  <p>第三方移植存在兼容性差异。打包校验不代表所有 Mod 都能在真机启动。只使用自己信任的 Mod，不要分享包含付费游戏内容的 IPA。</p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
