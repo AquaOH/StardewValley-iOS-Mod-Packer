@@ -46,6 +46,32 @@ try{
     Check(ToolSelection.Lift(0,1125,375,1)==81);
     Console.WriteLine("PASS: tool tap, rapid L/R, pending selection, expiry, reset, scaled iPhone insets.");
     var lib=new Library(root.FullName);
+    Check(TouchZones.MapHit(10,10,0,0,15,15)<TouchZones.MapHit(10,10,0,0,25,25));
+    Check(double.IsPositiveInfinity(TouchZones.MapHit(200,200,0,0,20,20)));
+    Check(double.IsPositiveInfinity(TouchZones.DirectionCost(-15,0,1)));
+    Check(TouchZones.DirectionCost(22,0,1)<TouchZones.DirectionCost(22,20,1));
+    var bindings=Directory.CreateDirectory(Path.Combine(root.FullName,"bindings")).FullName;
+    File.WriteAllText(Path.Combine(bindings,"config.json"),"""
+        {"EventListKey":"N","OpenPhoneKey":"End","RotatePhoneKey":"PageDown",
+          "ToggleIncomingCallsKey":"None","SecretKey":"K","ApiKey":"P","Language":"N",
+          "Controls":{"ToggleDebug":"F3","HotKeys":["N","Ctrl + N, LeftShift + J"]}}
+        """);
+    static string? KnownKey(string k)=>new[]{"N","K","P","End","PageDown","F3","LeftControl","LeftShift","J","None"}.FirstOrDefault(x=>string.Equals(k,x,StringComparison.OrdinalIgnoreCase));
+    var catalog=new ShortcutCatalog(lib.Root,KnownKey);
+    var sample=new Item("Sample","Sample","1.0",bindings,true,Array.Empty<string>());
+    catalog.Scan(new[]{sample with {Enabled=false}});
+    Check(catalog.Auto.Count==0);
+    catalog.Scan(new[]{sample});
+    Check(catalog.Auto.Count==6 && catalog.Auto.Any(k=>k.Chord=="LeftControl + N"));
+    Check(!catalog.Auto.Any(k=>k.Chord is "P" or "K" or "None"));
+    catalog.Add("My action","shift+K");catalog.Toggle(catalog.Auto[0]);
+    Throws("duplicate-key",()=>catalog.Add("Again","LeftShift + K"));
+    Throws("key",()=>catalog.Add("Invalid","K;F3"));
+    var reopened=new ShortcutCatalog(lib.Root,KnownKey);
+    Check(reopened.Manual.Single().Chord=="LeftShift + K"&&reopened.Hidden.Contains("N"));
+    reopened.Remove(reopened.Manual[0]);
+    Check(new ShortcutCatalog(lib.Root,KnownKey).Manual.Count==0);
+    Console.WriteLine("PASS: map hit regions, directional navigation, config detection, privacy, chords and persistence.");
     string input=Path.Combine(root.FullName,"New.zip");
     void Archive(params (string name,string data)[] entries){
         using var z=new ZipArchive(File.Create(input),ZipArchiveMode.Create);

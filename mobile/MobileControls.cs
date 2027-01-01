@@ -74,6 +74,7 @@ internal sealed partial class ManagerView
         if(game!=win){game=win;layout="";}
         if(Presenter.PresentedViewController!=null)return;
         try{ProtectBottomEdge(Presenter);}catch(Exception ex){Report(ex);}
+        if(legacy)return;
         if(panel!=null||controls!=null||editor!=null){
             var layer=editor??controls??panel!;
             if(layer.Superview!=win)win.AddSubview(layer);
@@ -81,6 +82,10 @@ internal sealed partial class ManagerView
             return;
         }
         RefreshMenu();
+        if(activeMap!=CurrentMap){
+            activeMap=CurrentMap;
+            RemoveMapTip();layout="";
+        }
         var menu=Screen!=null;
         var inset=win.SafeAreaInsets;
         double l=(double)inset.Left+8,t=(double)inset.Top+6,
@@ -90,6 +95,7 @@ internal sealed partial class ManagerView
             ReleasePad();
             foreach(var item in dock)item.RemoveFromSuperview();
             dock.Clear();
+            if(activeMap!=null)MountMap(activeMap);
             if(Screen is CharacterCustomization create){
                 try{AddColorTracks(create);}catch(Exception ex){Report(ex);}
             }
@@ -108,6 +114,8 @@ internal sealed partial class ManagerView
             }
             if(AtTitle)Top("MODS",72,Show,L("模组管理","Manage mods"));
             Top("⚙",44,Settings,L("触控设置","Touch settings"));
+            if(Context.IsWorldReady||AtTitle)Top(L("快捷键","Keys"),72,OpenKeys,L("游戏快捷键","Shortcuts"));
+            if(activeMap!=null)Top(L("返回","Back"),62,()=>Navigate(5),L("退出地图","Close map"));
             if(InIntro)Top(L("跳过开场","Skip intro"),98,()=>{
                 if(InIntro)Game1.currentMinigame.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Escape);
             },L("跳过开场","Skip intro"));
@@ -187,12 +195,7 @@ internal sealed partial class ManagerView
             }
         }
         double row=scaleReady?228:176;
-        card.AddSubview(Button(L("快捷键","Hotkeys"),new CGRect(16,row,(width-40)/2,46),()=>{
-            CloseSettings();
-            if(original==null)return;
-            var p=originalType?.GetProperty("IsHotkeyDrawerOpen");
-            p?.SetValue(original,!(bool)(p.GetValue(original)??false));
-        }));
+        card.AddSubview(Button(L("快捷键","Hotkeys"),new CGRect(16,row,(width-40)/2,46),OpenKeys));
         card.AddSubview(Button(L("原版控件","Legacy settings"),new CGRect(width/2+4,row,(width-40)/2,46),()=>{
             CloseSettings();
             originalType?.GetProperty("IsSettingsOpen")?.SetValue(original,true);
@@ -308,9 +311,12 @@ internal sealed partial class ManagerView
     {
         try{
             if(game==null)return;
+            if(delivered)ReleaseShortcut();
             if(UIApplication.SharedApplication.ApplicationState!=UIApplicationState.Active){
-                HideToolbar();ReleasePad();return;
+                ReleaseShortcut();HideToolbar();ReleasePad();return;
             }
+            UpdateLegacy();
+            if(legacy)return;
             UpdateToolbar();
             if(hint!=null&&Environment.TickCount64>hintUntil){hint.RemoveFromSuperview();hint=null;}
             if(editor!=null){
@@ -319,7 +325,7 @@ internal sealed partial class ManagerView
                 return;
             }
             if(panel!=null||controls!=null)return;
-            if(!ReferenceEquals(Screen,lastMenu))Attach();
+            if(!ReferenceEquals(Screen,lastMenu)||activeMap!=CurrentMap)Attach();
             RepeatColor();
             TrackFocus();
             if(Game1.keyboardDispatcher?.Subscriber is TextBox box && box.Selected && Screen!=null
@@ -357,6 +363,7 @@ internal sealed partial class ManagerView
     }
     void ClearSelection()
     {
+        RemoveMapTip();
         selection?.RemoveFromSuperview();
         selection=null;outline=null;frame=null;
         focusPage=null;focused=null;nextFocus=0;
@@ -377,7 +384,7 @@ internal sealed partial class ManagerView
     }
     void TrackFocus()
     {
-        if(game==null||!menuPad||panel!=null||controls!=null||editor!=null)return;
+        if(game==null||(!menuPad&&CurrentMap==null)||panel!=null||controls!=null||editor!=null)return;
         var page=Page(Screen);
         if(page==null||page is SaveGameMenu||page is DialogueBox { isQuestion:false }){
             if(selection!=null)ClearSelection();
@@ -404,6 +411,7 @@ internal sealed partial class ManagerView
             if(selection!=null)selection.Hidden=true;
             return;
         }
+        if(page is MapPage map)ShowMapTip(map,chosen,rect);
         if(selection==null){
             // Dark outer stroke remains legible on the parchment menus. The
             // inner gold border and translucent fill track the real hit area.
@@ -480,21 +488,29 @@ internal sealed partial class ManagerView
             return;
         }
         double radius=gap*1.34;
-        var baseView=new UIView(new CGRect(x-radius,y-radius,radius*2,radius*2)){BackgroundColor=UIColor.FromRGBA(30,55,48,116)};
+        // Route every touch beginning in the bottom-left guard area to the
+        // stick, including short taps and drags that cross the visible rim.
+        double zoneTop=Math.Max(t+46,y-radius-30);
+        double zoneRight=Math.Max(x+radius,Math.Min(x+radius+30,(double)game!.Bounds.Width/3));
+        var zone=new UIView(new CGRect(0,zoneTop,zoneRight,(double)game.Bounds.Height-zoneTop)){
+            BackgroundColor=UIColor.Clear,MultipleTouchEnabled=false,ExclusiveTouch=false};
+        var baseView=new UIView(new CGRect(x-radius,y-radius-zoneTop,radius*2,radius*2)){
+            BackgroundColor=UIColor.FromRGBA(30,55,48,116),UserInteractionEnabled=false};
+        zone.AddSubview(baseView);
         baseView.Layer.CornerRadius=(NFloat)radius;
         center=new CGPoint(radius,radius);
         knob=new UIView(new CGRect(0,0,edge,edge)){BackgroundColor=UIColor.FromRGBA(247,250,233,218),UserInteractionEnabled=false,Center=center};
         knob.Layer.CornerRadius=(NFloat)(edge/2);
         baseView.AddSubview(knob);
-        baseView.AddGestureRecognizer(new UIPanGestureRecognizer(pan=>{
+        zone.AddGestureRecognizer(new UILongPressGestureRecognizer(pan=>{
             if(pan.State is UIGestureRecognizerState.Began or UIGestureRecognizerState.Changed){
                 var pt=pan.LocationInView(baseView);
                 stick=new Vector2((float)(((double)pt.X-radius)/gap),(float)(((double)pt.Y-radius)/gap));
                 if(stick.LengthSquared()>1)stick.Normalize();
             }else stick=Vector2.Zero;
             if(knob!=null)knob.Center=new CGPoint(radius+stick.X*gap,radius+stick.Y*gap);
-        }){MaximumNumberOfTouches=1});
-        AddDock(baseView);
+        }){MinimumPressDuration=0,AllowableMovement=10000,NumberOfTouchesRequired=1});
+        AddDock(zone);
         double rx=r-gap*1.5;
         Bind(Key("A",rx,y+gap),SButton.X);
         Bind(Key("B",rx+gap,y),SButton.Escape);
@@ -597,6 +613,10 @@ internal sealed partial class ManagerView
         var page=Page(menu);
         if(page==null||page is SaveGameMenu)return;
         var chosen=Resolve(page);
+        if(page is MapPage map){
+            NavigateMap(map,chosen,direction);
+            return;
+        }
         if(page is CharacterCustomization character&&chosen!=null&&Bar(character,chosen)!=null&&direction==4)
             return; // Selecting a color row must not jump its value to the center.
         if(page is OptionsPage options && chosen!=null && UseOption(options,chosen,direction)){
@@ -647,6 +667,8 @@ internal sealed partial class ManagerView
     }
     internal void Input(IInputHelper inputHelper)
     {
+        if(activeChord!=null)Guard(()=>DispatchShortcut(inputHelper));
+        if(legacy)return;
         if(game==null||panel!=null||editor!=null||controls!=null||Screen!=null||!Context.IsWorldReady||!padOn)return;
         try{
             if(UIApplication.SharedApplication.ApplicationState!=UIApplicationState.Active){

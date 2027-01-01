@@ -100,13 +100,21 @@ If **MODS** is missing, check `ErrorLogs/SMAPI-latest.txt` and `ErrorLogs/engine
 
 ### Touch controls
 
-- Open **MODS** on the title screen. **⚙ → Hotkeys** opens the shortcut drawer separately.
+- Open **MODS** on the title screen. **Keys** opens the shortcut panel. It also appears under **⚙ → Hotkeys**.
 - In character creation, drag a color slider directly, or select a row with up/down and tap left/right to adjust one step. Hold to repeat. Each picker has hue, saturation and brightness controls.
 - Tap a character creation field to edit in place. The field moves up only when the iOS keyboard would cover it. Tap **Done** on the keyboard to confirm, or tap outside to dismiss it.
 - Menus start with a gold focus ring. Move with the arrows, confirm with A, and go back with B. L / R switch inventory tabs. Left and right adjust sliders and plus/minus options. Use **Hide** for direct touch or **Pad** to restore menu navigation. New games include a **Skip intro** button during the opening sequence. Some mod menus require direct taps.
 - Tap a toolbar slot or press L / R to switch items on touch-down. The most recent request can wait up to 1.25 seconds for a tool animation to finish. The toolbar and touch targets stay above the bottom gesture area. iOS controls the Home indicator.
 - On the farm, drag the stick to move. A interacts, X uses tools, Y opens the menu, B goes back, and L / R cycle inventory slots. These bindings assume the default PC controls. In **⚙**, change button size or adjust game UI scaling once a farm is loaded.
 - This touch layer runs on the PC game. Individual game screens and custom mod menus retain their own layouts.
+
+### Shortcuts and maps
+
+Tap **Keys** for actions from enabled mods. The manager reads keyboard bindings in each mod's local `config.json` when the panel opens. Use **Manage** to hide or restore detections. Choose **＋ Add** for a key or chord such as `End`, `F2`, or `Ctrl + N`. Custom shortcuts and hidden keys are saved in `XLGIOS/shortcuts.json`. Mod settings are left intact. Hardcoded bindings and custom formats may need manual entries. Only keyboard shortcuts are supported. Two mods listening for the same key may both respond.
+
+Taps on the map select locations. The focus outline and location label follow the selected marker. Tapping empty space leaves the page open. Use **Back** or B to leave it, or L/R to change tabs. The manager reads the current map's live points, including standard [modded world map tooltips](https://stardewvalleywiki.com/Modding%3AWorld_map). A texture overlay by itself has no location data. Standalone custom map menus may use their own input and rendering.
+
+Touches beginning in the lower-left stick area stay with the stick while you drag. Touching outside the protected area still works normally.
 
 ## Publish a release
 

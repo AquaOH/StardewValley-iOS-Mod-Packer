@@ -1,5 +1,27 @@
 namespace XLGIOS;
 
+internal static class TouchZones
+{
+    // Prefer a direct hit on the smallest region. Allow a short halo for tiny
+    // markers but never jump across a blank area of the map.
+    internal static double MapHit(double px,double py,double x,double y,double w,double h)
+    {
+        if(w<=0||h<=0)return double.PositiveInfinity;
+        double dx=Math.Max(0,Math.Abs(px-x-w/2)-w/2);
+        double dy=Math.Max(0,Math.Abs(py-y-h/2)-h/2);
+        double dist=dx*dx+dy*dy;
+        if(dist>100)return double.PositiveInfinity;
+        return dist==0?w*h:1000000+dist;
+    }
+    internal static double DirectionCost(double dx,double dy,int direction)
+    {
+        double along=direction switch{0=>-dy,1=>dx,2=>dy,_=>-dx};
+        if(along<=0)return double.PositiveInfinity;
+        double side=direction%2==0?dx:dy;
+        return along*along+side*side*4;
+    }
+}
+
 // UIKit can deliver a complete touch between two SMAPI updates. Preserve a
 // single tick for a quick tap, while cancellation drops it immediately.
 internal sealed class PadInput<T> where T:notnull

@@ -12,6 +12,7 @@ public sealed class ModEntry : Mod
     public override void Entry(IModHelper helper)
     {
         helper.Events.GameLoop.UpdateTicking+=InputTick;
+        helper.Events.Input.ButtonPressed+=(_,e)=>view?.KeyObserved(e.Button);
         helper.Events.GameLoop.UpdateTicked+=(_,_)=>view?.AfterTick();
         helper.Events.GameLoop.OneSecondUpdateTicked+=(_,_)=>{
             if(drawing)return;
