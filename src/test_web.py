@@ -1,12 +1,12 @@
 """Headless UI integration on a disposable local library. Run with pytest-free Playwright."""
 import argparse, json, sys, tempfile, threading, zipfile
 from pathlib import Path
-from playwright.sync_api import sync_playwright, expect
 from waitress import create_server
 import server
 from mods import CP
 
 def run(testdir, url, build, screenshots, full=True):
+    from playwright.sync_api import sync_playwright, expect
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel='msedge',headless=True)
         page=browser.new_page(viewport={'width':1400,'height':940})
