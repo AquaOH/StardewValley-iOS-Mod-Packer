@@ -4,7 +4,7 @@ import os,shutil,subprocess,tempfile,zipfile
 import build_mobile,ios_links,pack,prepare_runtime,product
 from mods import Problem
 
-SOURCE_FILES=('Library.cs','ImportView.cs','ModEntry.cs','Nexus.cs','Receive.cs','Manager.csproj')
+SOURCE_FILES=('Library.cs','ImportView.cs','ModEntry.cs','MobileControls.cs','PadInput.cs','Nexus.cs','Receive.cs','Manager.csproj')
 PORT_FILES=('Port.cs','Port.csproj')
 BRIDGE=('XLGIOSLinks','Info.plist')
 

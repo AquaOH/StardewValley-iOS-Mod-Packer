@@ -98,6 +98,14 @@ Mobile imports support ZIP files up to 512 MiB, with a maximum of 1.5 GiB unpack
 
 If **MODS** is missing, check `ErrorLogs/SMAPI-latest.txt` and `ErrorLogs/engine-latest.log`. The manager requires SMAPI to start successfully. If the game crashes at launch, move recently added mods out of Mods using Files. Avoid saving over an existing farm while required expansions are missing.
 
+### Touch controls
+
+- Open **MODS** on the title screen. **Touch → Hotkeys** opens the shortcut drawer separately.
+- During character creation, tap a text field or choose **Type** and select Name, Farm or Favorite. Tap **Done** to apply the current field. Cancelling or switching fields discards unsubmitted text.
+- Tap menus directly or use **Pad** for directional navigation, A and B. A yellow outline marks the selected item. New games include a **Skip intro** button during the opening sequence. Some mod menus require direct taps.
+- On the farm, drag the stick to move. A interacts, X uses tools, Y opens the menu, B goes back, and L / R cycle inventory slots. These bindings assume the default PC controls. In **Touch**, change button size or adjust game UI scaling once a farm is loaded.
+- This touch layer runs on the PC game. Individual game screens and custom mod menus retain their own layouts.
+
 ## Publish a release
 
 After committing your changes to `main`, push an unused tag in the form `vX.Y.Z`. Replace `v1.3.3` in both commands with your chosen version.

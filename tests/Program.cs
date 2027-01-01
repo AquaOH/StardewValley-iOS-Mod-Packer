@@ -10,6 +10,15 @@ static void Throws(string reason,Action act){
 }
 var root=Directory.CreateTempSubdirectory("xlg-ios-check-");
 try{
+    var pad=new PadInput<int>();
+    var keys=new List<int>();
+    pad.Down(1);pad.Down(1);pad.Down(2);pad.Up(1);
+    pad.Tick(keys.Add);Check(keys.Order().SequenceEqual(new[]{1,2}));
+    keys.Clear();pad.Tick(keys.Add);Check(keys.SequenceEqual(new[]{2}));
+    pad.Up(2);pad.Down(3);pad.Cancel(3);Check(!pad.Active);
+    pad.Down(1);pad.Clear();Check(!pad.Active);
+    Check(PadInput<int>.Slot(0,-1)==11&&PadInput<int>.Slot(11,1)==0);
+    Console.WriteLine("PASS: quick taps, held keys, simultaneous presses, cancellation, reset and item cycling.");
     var lib=new Library(root.FullName);
     string input=Path.Combine(root.FullName,"New.zip");
     void Archive(params (string name,string data)[] entries){

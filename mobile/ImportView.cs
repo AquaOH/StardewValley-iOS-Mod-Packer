@@ -37,7 +37,7 @@ internal sealed partial class ManagerView
         if(nexus.User is Account user){
             Line(user.Name+"  ·  "+(user.Premium?"Premium":L("普通账号","Standard")),true);
             Line(L("仅在本次游戏进程内登录，退出账号后清除凭据。","Session only. Signing out clears the key."));
-            scroll!.AddSubview(Button(L("退出登录","Sign out"),new CGRect(0,y,165,40),()=>{
+            scroll!.AddSubview(Button(L("退出登录","Sign out"),new CGRect(0,y,165,44),()=>{
                 nexus.Logout();linkText="";files.Clear();current=null;incoming=null;requested=null;Tab(2);
             }));y+=49;
         }
@@ -46,9 +46,9 @@ internal sealed partial class ManagerView
             Line(L("在官网登录并生成个人 API Key，返回此处验证。请勿输入账号密码。",
                 "Get a personal API key on Nexus Mods. Never enter your password here."));
             Line(L("只在内存里使用，结束游戏进程后自动退出。","The key is kept in memory until the app exits."));
-            scroll!.AddSubview(Button(L("打开 N 网官网","Get API key"),new CGRect(0,y,155,42),
+            scroll!.AddSubview(Button(L("打开 N 网官网","Get API key"),new CGRect(0,y,155,44),
                 ()=>Launch("https://www.nexusmods.com/users/myaccount?tab=api")));
-            scroll.AddSubview(Button(L("验证并登录","Sign in with key"),new CGRect(166,y,166,42),()=>{
+            scroll.AddSubview(Button(L("验证并登录","Sign in with key"),new CGRect(166,y,166,44),()=>{
                 var a=UIAlertController.Create("Nexus Mods",L("个人 API Key","Personal API key"),UIAlertControllerStyle.Alert);
                 a.AddTextField(f=>{f.SecureTextEntry=true;f.AutocorrectionType=UITextAutocorrectionType.No;
                     f.AutocapitalizationType=UITextAutocapitalizationType.None;f.Placeholder="API Key";});
@@ -57,7 +57,7 @@ internal sealed partial class ManagerView
                     var secret=a.TextFields![0].Text??"";a.TextFields[0].Text="";
                     Run(async()=>{await nexus.Login(secret);return true;},ok=>{Tab(2);Notify(L("已登录","Signed in"));});
                 }));
-                panel!.PresentViewController(a,true,null);
+                Presenter.PresentViewController(a,true,null);
             },true));y+=52;
         }
         Line(L("普通账号请点「官网授权」，选择 Slow Download，再允许打开游戏。",
@@ -65,15 +65,15 @@ internal sealed partial class ManagerView
     }
     void Add()
     {
-        scroll!.AddSubview(Button(L("从「文件」导入 ZIP","Import ZIP from Files"),new CGRect(0,0,187,40),Pick,true));
-        scroll.AddSubview(Button(nexus.User?.Name??L("登录 N 网","Sign in"),new CGRect(198,0,152,40),()=>Tab(2)));
+        scroll!.AddSubview(Button(L("从「文件」导入 ZIP","Import ZIP from Files"),new CGRect(0,0,187,44),Pick,true));
+        scroll.AddSubview(Button(nexus.User?.Name??L("登录 N 网","Sign in"),new CGRect(198,0,152,44),()=>Tab(2)));
         y=49;
-        var link=new UITextField(new CGRect(0,y,w-114,40)){Text=linkText,Placeholder="https://www.nexusmods.com/stardewvalley/mods/…",
+        var link=new UITextField(new CGRect(0,y,w-114,44)){Text=linkText,Placeholder="https://www.nexusmods.com/stardewvalley/mods/…",
             BorderStyle=UITextBorderStyle.RoundedRect,KeyboardType=UIKeyboardType.Url,AutocapitalizationType=UITextAutocapitalizationType.None,
             AutocorrectionType=UITextAutocorrectionType.No,ClearButtonMode=UITextFieldViewMode.WhileEditing};
         link.EditingChanged+=(_,_)=>linkText=link.Text??"";
         scroll.AddSubview(link);
-        scroll.AddSubview(Button(L("解析链接","Resolve"),new CGRect(w-106,y,106,40),()=>{
+        scroll.AddSubview(Button(L("解析链接","Resolve"),new CGRect(w-106,y,106,44),()=>{
             link.ResignFirstResponder();
             linkText=link.Text??"";
             var parsed=Link.Parse(linkText);
@@ -88,13 +88,13 @@ internal sealed partial class ManagerView
             Line(L("仅安装 ZIP。其他格式请先在电脑上解压后重新压缩为 ZIP。","ZIP only. Repack other formats as ZIP on your computer first."));
             return;
         }
-        scroll.AddSubview(Button($"Nexus #{target.Mod}  ↗",new CGRect(0,y,169,36),()=>Launch(target.Page)));
+        scroll.AddSubview(Button($"Nexus #{target.Mod}  ↗",new CGRect(0,y,169,44),()=>Launch(target.Page)));
         scroll.AddSubview(Label(L("普通账号选 Slow Download 并返回游戏","Choose Slow Download and return to the game"),new CGRect(178,y,w-181,36)));
         y+=44;
         foreach(var file in files){
             scroll.AddSubview(Label(file.Name,new CGRect(4,y,w-122,44),true));
             bool website=target.Auth.Length==0&&nexus.User?.Premium!=true;
-            scroll.AddSubview(Button(website?L("官网授权 ↗","Authorize ↗"):L("下载并安装","Install"),new CGRect(w-110,y+3,110,38),()=>{
+            scroll.AddSubview(Button(website?L("官网授权 ↗","Authorize ↗"):L("下载并安装","Install"),new CGRect(w-110,y+1,110,44),()=>{
                 Confirm(file.Name,website?L("官网确认后自动安装此文件。只安装信任的 Mod。","Install this file automatically after Nexus approval? Only use trusted mods."):
                     L("确认信任此来源？Mod 可能包含可执行代码。","Trust this source? Mods can contain executable code."),
                     website?L("去授权","Authorize"):L("安装","Install"),()=>{
@@ -122,6 +122,6 @@ internal sealed partial class ManagerView
             if(string.IsNullOrEmpty(path))return;
             Run(()=>Task.FromResult(library.Install(path)),Added);
         };
-        panel!.PresentViewController(picker,true,null);
+        Presenter.PresentViewController(picker,true,null);
     }
 }

@@ -8,7 +8,7 @@
 
 在 Windows、macOS 或 Linux 上选择自己的《星露谷物语》PC 版、SMAPI 和 Mod，生成一份供个人签名安装的 iOS IPA。内置的 **XLGIOS Mod Manager** 在游戏标题画面提供 `MODS` 入口，用于在 iPhone 或 iPad 上管理 Mod。电脑和手机界面支持简体中文与 English。
 
-[下载最新版](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · 手机插件 1.2.0 · [使用说明](GUIDE.md) · [MITNC-1.1](LICENSE) · [上游 iOS 运行时](https://github.com/DeadAKJ/SDViosport)
+[下载最新版](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · 手机插件 1.3.1 · [使用说明](GUIDE.md) · [MITNC-1.1](LICENSE) · [上游 iOS 运行时](https://github.com/DeadAKJ/SDViosport)
 
 > 本工具基于预编译的 SDViosport 运行时组装 IPA，手机管理器作为 SMAPI 插件加载。它不修改 App Store 应用。Windows 已实际生成 IPA，Linux 和 macOS 的 x64、ARM64 版本均通过了本地 Web 服务自检。尚未验证 Mac 图形界面启动、N 网真实账号授权或签名后的 iPhone / iPad 运行效果。
 
@@ -71,6 +71,14 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 - 手机只导入 ZIP，每个文件最多 512 MiB，展开后最多 1.5 GiB、3 万项。支持包含多个独立 Mod 的 ZIP。手机端显示缺少的前置，需要自行补齐。电脑端还支持目录、7Z 和 RAR，后两种依赖 7-Zip。
 - [SDViosport 首次运行逻辑](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297)只会在手机的 Mods 目录为空时复制内置 Mod。旧用户请先备份存档和 Mods，更新 IPA 后完全退出游戏，解压工坊在本地生成的 Mods.zip，把整个 `XLGIOS.Manager` 文件夹更新到「文件 → 我的 iPhone / iPad → Stardew Valley → Mods」。正确路径为 `Mods/XLGIOS.Manager/manifest.json`。
 - 若没有看到 MODS，先检查 `ErrorLogs/SMAPI-latest.txt` 和 `ErrorLogs/engine-latest.log`。管理器依赖 SMAPI 成功启动。发生启动崩溃时请在「文件」中把新装的 Mod 移出 Mods 再排查。不要在缺少必要扩展时覆盖保存原存档。
+
+### 手机触控
+
+- 标题画面的 **模组 MODS** 会在游戏上方展开管理器。模组快捷键在 **触控 → 快捷键**，两者用途不同。
+- 新建角色时轻点输入框，或在顶部选择 **键盘**，再选姓名、农场名或喜爱物品。点 **完成** 写入当前字段。取消或切换字段会放弃未提交的修改。
+- 菜单默认直接点按。选择 **手柄** 可以显示方向键和 A、B，黄色方框标出当前选项。新游戏的开场动画提供「跳过开场」。部分第三方菜单只支持直接点按。
+- 进入农场后，左摇杆移动，A 互动，X 使用工具，Y 打开菜单，B 返回，L / R 切换物品栏。**触控** 可调整按键大小，进农场后还可设置游戏界面缩放。默认操作映射按电脑版标准键位设计。
+- 这是电脑版游戏的触控适配。游戏内容和其他 Mod 的界面仍由各自的代码绘制。
 
 ## 登录 Nexus Mods
 

@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../mobile/Library.cs" Link="Library.cs" />
     <Compile Include="../mobile/Nexus.cs" Link="Nexus.cs" />
+    <Compile Include="../mobile/PadInput.cs" Link="PadInput.cs" />
   </ItemGroup>
 </Project>
