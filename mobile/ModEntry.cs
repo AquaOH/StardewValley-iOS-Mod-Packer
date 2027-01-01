@@ -138,6 +138,7 @@ internal sealed partial class ManagerView
         double x=(double)inset.Left+14, top=(double)inset.Top+7;
         w=(double)v.Bounds.Width-x-(double)inset.Right-14;
         h=(double)v.Bounds.Height-top-(double)inset.Bottom-7;
+        if(config!=null){DrawConfig(v,x,top);return;}
         var labels=new[]{L("我的模组","My mods"),L("添加模组","Add mods"),L("N 网账号","Account")};
         double tw=Math.Min(150,(w-143)/3);
         for(int i=0;i<labels.Length;i++){
@@ -183,12 +184,14 @@ internal sealed partial class ManagerView
             var row=new UIView(new CGRect(0,y,w,62)){BackgroundColor=UIColor.White};
             row.Layer.CornerRadius=12;
             string[] missing=Library.Missing(item,mods);
-            row.AddSubview(Label(item.Name+"  ·  "+item.Version,new CGRect(13,6,w-199,25),true,item.Enabled?ink:muted));
+            double textWidth=w-(item.IsCore?172:278);
+            row.AddSubview(Label(item.Name+"  ·  "+item.Version,new CGRect(13,6,textWidth,25),true,item.Enabled?ink:muted));
             string desc=missing.Length>0?L("缺少前置 ","Missing ")+string.Join(", ",missing):item.Id;
-            row.AddSubview(Label(desc,new CGRect(13,30,w-199,24),false,missing.Length>0?red:muted));
+            row.AddSubview(Label(desc,new CGRect(13,30,textWidth,24),false,missing.Length>0?red:muted));
             if(item.IsCore)
                 row.AddSubview(Label(L("内置 · 已启用","Built in · Enabled"),new CGRect(w-145,13,135,36),false,green));
             else{
+                row.AddSubview(Button(L("配置","Config"),new CGRect(w-262,8,79,46),()=>OpenConfig(item)));
                 var toggle=item.Enabled?L("停用","Disable"):L("启用","Enable");
                 row.AddSubview(Button(toggle,new CGRect(w-176,8,80,46),()=>{
                     library.Change(item);changed=true;Tab(0);

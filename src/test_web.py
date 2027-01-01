@@ -85,6 +85,10 @@ def run(testdir, url, build, screenshots, full=True):
                         assert z.read(pack.APP+name)==host.read(pack.APP+name)
                     assert not any(n.startswith(pack.APP+pack.BRIDGE) for n in z.namelist())
                     assert pack.APP+pack.MANAGER_ROOT+'XLGIOS.Manager.dll' in z.namelist()
+                    manager=z.read(pack.APP+pack.MANAGER_ROOT+'XLGIOS.Manager.dll')
+                    assert b'OpenConfig' in manager and b'SaveConfig' in manager
+                    expected=json.loads((Path(__file__).resolve().parents[1]/'mobile/manifest.json').read_text('utf8'))
+                    assert json.loads(z.read(pack.APP+pack.MANAGER_ROOT+'manifest.json'))['Version']==expected['Version']
                     assert all(pack.APP+n in z.namelist() for n in mods.CORE)
                     port=z.read(pack.APP+'StardewModdingAPI.dll')
                     assert hashlib.sha256(port).hexdigest()==report['smapiPortSHA256']

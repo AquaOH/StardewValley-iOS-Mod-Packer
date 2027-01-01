@@ -24,7 +24,7 @@ internal sealed partial class ManagerView
     }
     internal void ReceiveLinks()
     {
-        if(receiverError || busy || editor!=null || controls!=null || game==null || Presenter.PresentedViewController!=null || (panel!=null && !ready) ||
+        if(receiverError || busy || config!=null || editor!=null || controls!=null || game==null || Presenter.PresentedViewController!=null || (panel!=null && !ready) ||
            UIApplication.SharedApplication.ApplicationState!=UIApplicationState.Active)return;
         if(incoming==null){
             string? raw=null;

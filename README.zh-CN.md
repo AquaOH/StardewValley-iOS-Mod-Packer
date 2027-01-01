@@ -4,12 +4,13 @@
 
 在 Windows、macOS 或 Linux 上，用自己的《星露谷物语》电脑版、SMAPI 和 Mod 生成个人使用的 iOS IPA。电脑端通过本地网页打包。勾选 **手机 Mod 管理器** 后，可以在 iPhone 或 iPad 上管理模组、使用触控手柄和快捷键。两端均支持简体中文和英文。
 
-[下载桌面打包器](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [快速开始](#快速开始) · [升级与排错](#升级与排错) · [手机触控](#手机触控) · [操作指南](GUIDE.md)
+[下载桌面打包器](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [快速开始](#快速开始) · [升级与排错](#升级与排错) · [编辑配置](#编辑模组配置) · [手机触控](#手机触控) · [操作指南](GUIDE.md)
 
-**桌面打包器 v1.4.2 · 手机管理器 v1.5.2**
+**桌面打包器 v1.4.3 · 手机管理器 v1.6.0**
 
 | 更新 | 使用方式 |
 | --- | --- |
+| **v1.4.3 新增** | 在 **MODS → 我的模组 → 配置** 修改模组参数，保存时自动备份，可恢复上一次的配置。 |
 | 启动兼容性 | 补齐游戏依赖，在临时目录适配 SMAPI 的资源路径和日志。默认关闭手机自动接收 `nxm://`，可手动粘贴授权链接。 |
 | 手机模组库 | 在标题画面点 **MODS**，导入 ZIP、检查前置、启停模组或恢复已移除的模组。 |
 | 触控和手柄 | 金色选框跟随当前选项，角色创建支持原位输入和调色，底部工具栏避开 iOS 手势区。 |
@@ -72,7 +73,7 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 
 | 位置 | 操作 |
 | --- | --- |
-| 我的模组 | 查看名称、版本、ID、缺少的必要前置。启用、停用、移除或从「移除记录」恢复。恢复后需手动启用。 |
+| 我的模组 | 查看名称、版本、ID、缺少的必要前置。编辑配置，启用、停用、移除或从「移除记录」恢复。恢复后需手动启用。 |
 | 添加模组 | 从系统「文件」选一个完整 ZIP，或粘贴 N 网链接，解析文件列表并选择安装。只安装信任的 Mod，插件可执行代码。 |
 | N 网账号 | 在官网取得个人 API Key，返回游戏验证，查看账号名和会员状态，或退出登录。 |
 | 中文 / EN | 默认跟随设备语言，手动选择保存在手机端 `XLGIOS/language.txt`。电脑端通过顶栏切换，选择保存在浏览器本地。 |
@@ -80,13 +81,23 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 **改动在完全退出并重新打开游戏后生效。** 管理器不在已进入农场时修改加载中的 Mod。移除会把原目录移到 `XLGIOS/Backup`，停用会移到 `XLGIOS/Disabled`。核心管理器和触控组件受到保护。更新某个 Mod 前先备份其配置，移除旧版后再装新版。若要移除前置，应先停用依赖它的 Mod。
 
 - 手机只导入 ZIP，每个文件最多 512 MiB，展开后最多 1.5 GiB、3 万项。支持包含多个独立 Mod 的 ZIP。手机端显示缺少的前置，需要自行补齐。电脑端还支持目录、7Z 和 RAR，后两种依赖 7-Zip。
+### 编辑模组配置
+
+1. 在标题画面打开 **MODS → 我的模组**，点模组右侧的 **配置**。编辑器读取手机上该模组已有的 `config.json`。文件不存在时，可先启用模组并重启一次游戏。部分模组不会生成配置文件。
+2. 点开关切换状态，或点数值、文本并选择 **应用**。进入分组或列表可逐项编辑。要增减列表项，可选 **编辑整个列表 · JSON**。小数请使用英文小数点。**应用** 只修改草稿。
+3. 点 **保存** 后完全退出并重启游戏。点 **上一级** 返回父分组，在最外层点 **返回** 可以放弃未保存的修改。点 **上次备份** 只载入草稿，确认内容后再点 **保存** 即可恢复。
+
+已启用和已停用的普通模组都可以编辑。保存时会在 `XLGIOS/ConfigBackups` 为该模组保留一份上次配置，未编辑部分的注释和排版保持原样。如果文件已被其他程序修改，请重新打开配置。配置和备份可能包含个人信息，请勿公开分享。
+
+支持不超过 1 MiB、最多 20,000 个值的 UTF-8 JSON 对象。编辑器检查 JSON 语法和基本类型，具体取值范围和键名由模组决定。内置组件和使用其他存储方式的模组不支持此功能。
+
 ### 升级与排错
 
 **只覆盖安装 IPA 可能仍会加载旧版手机插件。** [SDViosport](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297) 只在手机 `Mods` 目录为空时复制包内模组。
 
 1. 备份 `Saves` 和 `Mods`，完全退出游戏。如需修复启动问题，请用新版打包器重新生成 IPA，使用相同应用标识签名后覆盖安装。
 2. 在电脑端勾选 **手机 Mod 管理器**，点 **仅导出 Mods.zip**。解压后，将其中的 `Mods/XLGIOS.Manager` 文件夹更新到手机「文件 → 我的 iPhone 或 iPad → Stardew Valley → Mods」。保留其余模组和 `SDViOSTouchControls`。
-3. 确认 `Mods/XLGIOS.Manager/manifest.json` 中的版本是 `1.5.2`，避免多套一层 `Mods/Mods`。重启游戏，在标题画面找 **MODS**。
+3. 确认 `Mods/XLGIOS.Manager/manifest.json` 中的版本是 `1.6.0`，避免多套一层 `Mods/Mods`。重启游戏，在标题画面找 **MODS**。
 
 | 现象 | 排查方法 |
 | --- | --- |
@@ -133,8 +144,8 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 例如在 main 上提交更新后，使用一个尚未占用的版本号。
 
 ~~~sh
-git tag -a v1.4.3 -m "Release v1.4.3"
-git push origin v1.4.3
+git tag -a v1.4.4 -m "Release v1.4.4"
+git push origin v1.4.4
 ~~~
 
 ## 从源码构建
@@ -147,7 +158,7 @@ $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $python -m pip install -r src/requirements.txt
 & $python -m unittest discover -s src -p 'test_*.py'
 dotnet run --project tests/MobileTests.csproj -c Release
-$env:RELEASE_TAG = 'v1.4.2'
+$env:RELEASE_TAG = 'v1.4.3'
 & $python src/release.py all
 ~~~
 

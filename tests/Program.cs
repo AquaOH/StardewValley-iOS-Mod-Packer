@@ -105,9 +105,80 @@ try{
     Check(result.Count==2);
     var first=lib.Read().Single(x=>x.Id=="One");
     var second=lib.Read().Single(x=>x.Id=="Two");
+    Throws("config-missing",()=>new ModConfig(lib,first));
+    Throws("protected",()=>new ModConfig(lib,first with {Id="XLGIOS.Manager"}));
+    Throws("config-changed",()=>new ModConfig(lib,first with {Path=root.FullName}));
+    string configPath=Path.Combine(first.Path,"Config.json");
+    string sampleConfig="""
+        {
+          // user comment
+          "Enabled": false, "EnabledText": "false",
+          "Number": 18.250, "Keep": 90071992547409931234,
+          "Client": {"Name":"星露谷","Hotkeys":["N","End"],"Optional":null,},
+          "api_key":"secret",
+        }
+        """;
+    File.WriteAllText(configPath,sampleConfig,new UTF8Encoding(true));
+    byte[] oldConfig=File.ReadAllBytes(configPath);
+    var config=new ModConfig(lib,first);
+    Check(config.Root.Children.Count==6&&!config.Dirty&&!config.HasBackup);
+    Check(config.At(new[]{5}).Secret&&config.Root.ContainsSecret&&!config.At(new[]{4,1}).ContainsSecret);
+    Throws("config-type",()=>config.Set(new[]{0},"1"));
+    Throws("config-type",()=>config.Set(new[]{2},"oops"));
+    Throws("config-type",()=>config.Set(new[]{2},"2, \"Extra\": true"));
+    Throws("config-type",()=>config.Set(new[]{4,1},"[bad]"));
+    Check(!config.Dirty&&File.ReadAllBytes(configPath).SequenceEqual(oldConfig));
+    config.Set(new[]{0},"true");
+    config.Set(new[]{1},"true");
+    config.Set(new[]{2},"-3.5e2");
+    config.Set(new[]{4,0},"中文 \"Quote\"\nline");
+    config.Set(new[]{4,1,1},"F5");
+    config.Set(new[]{4,2},"null");
+    config.Set(new[]{4,2},"true");
+    Check(config.At(new[]{4,2}).Type==JsonTokenType.True);
+    Check(config.Text(config.At(new[]{4,1,1}))=="F5");
+    config.Set(new[]{4,1},"[\"N\",\"Ctrl + N\",\"End\"]");
+    Check(config.Dirty&&File.ReadAllBytes(configPath).SequenceEqual(oldConfig));
+    config.Save();
+    Check(!config.Dirty&&config.HasBackup&&File.ReadAllBytes(configPath).AsSpan().StartsWith(Encoding.UTF8.Preamble));
+    var applied=new ModConfig(lib,first);
+    Check(applied.At(new[]{0}).Type==JsonTokenType.True&&applied.At(new[]{1}).Type==JsonTokenType.String);
+    Check(applied.Text(applied.At(new[]{4,0}))=="中文 \"Quote\"\nline"&&applied.At(new[]{4,1}).Children.Count==3);
+    Check(File.ReadAllText(configPath).Contains("// user comment")&&File.ReadAllText(configPath).Contains("\"Keep\": 90071992547409931234"));
+    applied.Restore();
+    Check(applied.Dirty&&File.ReadAllText(configPath)!=sampleConfig);
+    applied.Save();
+    Check(File.ReadAllBytes(configPath).SequenceEqual(oldConfig));
+    config.Set(new[]{0},"false");
+    File.WriteAllText(configPath,"{\"external\":true}");
+    Throws("config-changed",()=>config.Save());
+    Check(File.ReadAllText(configPath)=="{\"external\":true}");
+    foreach(var bad in new[]{"{broken","{\"a\":1,\"a\":2}","[]","{\"bad\":true}{}"}){
+        File.WriteAllText(configPath,bad);
+        Throws("config-json",()=>new ModConfig(lib,first));
+        Check(File.ReadAllText(configPath)==bad);
+    }
+    File.WriteAllBytes(configPath,new byte[1024*1024+1]);
+    Throws("config-size",()=>new ModConfig(lib,first));
+    File.Delete(configPath);
+    if(!OperatingSystem.IsWindows()){
+        string outside=Path.Combine(root.FullName,"outside.json");
+        File.WriteAllText(outside,"{}");
+        File.CreateSymbolicLink(configPath,outside);
+        Throws("unsafe",()=>new ModConfig(lib,first));
+        File.Delete(configPath);
+        Check(File.ReadAllText(outside)=="{}");
+    }
+    File.WriteAllBytes(configPath,oldConfig);
+    Console.WriteLine("PASS: typed config, nested fields, arrays, UTF-8, backup, conflict and malformed input.");
     Throws("duplicate",()=>lib.Install(input));
     Throws("required",()=>lib.Change(first));
     lib.Change(second);lib.Change(first);
+    var disabledConfig=new ModConfig(lib,lib.Read().Single(x=>x.Id=="One"));
+    disabledConfig.Set(new[]{0},"true");
+    disabledConfig.Save();
+    Check(!disabledConfig.Dirty);
+    Throws("config-changed",()=>new ModConfig(lib,first));
     Check(lib.Read().All(x=>!x.Enabled));
     Throws("missing",()=>lib.Change(lib.Read().Single(x=>x.Id=="Two")));
     lib.Change(lib.Read().Single(x=>x.Id=="One"));

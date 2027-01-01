@@ -29,9 +29,22 @@ internal sealed class Library
         }
     }
 
-    static void NoLink(string path)
+    internal static void NoLink(string path)
     {
         if(File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) throw new InvalidDataException("unsafe");
+    }
+    internal string ConfigPath(Item mod)
+    {
+        if(mod.IsCore)throw new InvalidDataException("protected");
+        var folder=mod.Enabled?active:disabled;
+        NoLink(Root);
+        NoLink(folder);
+        var current=Read().FirstOrDefault(m=>m.Path==mod.Path&&m.Id==mod.Id&&m.Enabled==mod.Enabled);
+        if(current==null||current.IsCore)throw new InvalidDataException("config-changed");
+        NoLink(current.Path);
+        var matches=Directory.EnumerateFiles(current.Path).Where(f=>Compare.Equals(Path.GetFileName(f),"config.json")).Take(2).ToList();
+        if(matches.Count>1)throw new InvalidDataException("config-duplicate");
+        return matches.FirstOrDefault()??Path.Combine(current.Path,"config.json");
     }
     static bool Field(JsonElement o,string name,out JsonElement value)
     {

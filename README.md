@@ -4,13 +4,14 @@
 
 Build a personal **Stardew Valley IPA** on Windows, macOS or Linux using your PC game, SMAPI and mods. The desktop web interface handles packaging. On iPhone or iPad, the optional **XLGIOS Mod Manager** adds a mod library, touch controls and shortcuts. Both interfaces support English and Simplified Chinese.
 
-[Download the desktop packer](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [Build your first IPA](#build-your-first-ipa) · [Upgrade an existing installation](#upgrades-and-troubleshooting) · [Touch controls](#touch-controls) · [中文指南](GUIDE.md)
+[Download the desktop packer](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [Build your first IPA](#build-your-first-ipa) · [Upgrade an existing installation](#upgrades-and-troubleshooting) · [Edit configs](#edit-a-mods-config) · [Touch controls](#touch-controls) · [中文指南](GUIDE.md)
 
-**Desktop v1.4.2 · In-game manager v1.5.2**
+**Desktop v1.4.3 · In-game manager v1.6.0**
 
 | What changed | How to use it |
 | --- | --- |
-| More reliable startup | The packer includes missing PC dependencies and adapts a temporary copy of SMAPI for iOS. Leave automatic `nxm://` handling off for the default compatibility mode. |
+| **New in v1.4.3** | Open **MODS → My mods → Config** to change mod settings, save a local backup, or restore the previous version. |
+| Startup compatibility | The packer includes missing PC dependencies and adapts a temporary copy of SMAPI for iOS. Leave automatic `nxm://` handling off for the default compatibility mode. |
 | In-game mod library | Open **MODS** on the title screen to install ZIPs, manage dependencies, or restore removed mods. |
 | Touch and gamepad controls | Use the gold focus ring, edit text in place, adjust character colors, and switch tools above the iOS gesture area. |
 | Shortcuts and map labels | **Keys** detects bindings in mod configs. Select a map marker to view its location details. |
@@ -95,7 +96,7 @@ Open **MODS** on the title screen. **Fully quit and reopen the game after making
 
 | Screen | What you can do |
 | --- | --- |
-| **My mods** | View names, versions, IDs, and missing dependencies. Enable, disable, or remove mods. Restore removed mods from **Backups**, then enable them manually. |
+| **My mods** | View names, versions, IDs, and missing dependencies. Edit settings, enable, disable, or remove mods. Restore removed mods from **Backups**, then enable them manually. |
 | **Add mods** | Import a ZIP from Files or resolve a Nexus link and select a download. Install only mods you trust, since they can execute code. |
 | **Account** | Sign in with a personal API key, check your username and membership, or sign out. |
 | **中文 / EN** | Switch languages. The manager initially follows the device language and saves your selection in `XLGIOS/language.txt`. The desktop interface remembers its language in the browser. |
@@ -104,13 +105,23 @@ Disabled mods move to `XLGIOS/Disabled`. Removed mods move to `XLGIOS/Backup`. T
 
 Mobile imports support ZIP files up to 512 MiB, with a maximum of 1.5 GiB unpacked and 30,000 entries. One ZIP can contain several mods. Install missing dependencies separately on the device. Desktop imports also support folders, 7Z, and RAR. For 7Z and RAR, install 7-Zip. Linux and macOS can use `7zz` or `7z` on PATH.
 
+### Edit a mod's config
+
+1. On the title screen, open **MODS → My mods → Config** next to a mod. This edits its existing `config.json` on the device. If the file is missing, enable the mod and restart the game once. Some mods never create a config.
+2. Tap a toggle, or tap a value and choose **Apply**. Open groups and lists to edit nested values. For a list, **Edit list as JSON** lets you change its length. Use a decimal point for numbers. **Apply** changes the draft only.
+3. Tap **Save**, then quit and reopen the game. **Back** goes up one level. At the top level, you can discard an unsaved draft. **Restore** loads the previous local backup into the draft. Review it and tap **Save** to restore it.
+
+The manager edits enabled and disabled mods and keeps one previous version per mod in `XLGIOS/ConfigBackups`. It preserves comments and formatting outside the edited value. If the file changes while you edit, reopen it before saving. Configs and their backups may contain personal information. Keep them private.
+
+The editor accepts UTF-8 JSON objects up to 1 MiB and 20,000 values. It checks JSON syntax and basic types. Each mod defines its own allowed values and key names. Built-in components and mods with custom storage are outside the editor's scope.
+
 ### Upgrades and troubleshooting
 
 **Updating the IPA alone can leave the old mobile plugin installed.** [SDViosport copies bundled mods](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297) only when the device’s `Mods` folder is empty.
 
 1. Back up `Saves` and `Mods`, then fully quit the game. For startup fixes, rebuild and sign the IPA with the same app identifier before installing it over the existing app.
 2. In the desktop app, select **In-game mod manager** and export **Mods.zip**. Extract the archive and copy just `Mods/XLGIOS.Manager` into the game’s `Mods` directory in Files. Keep the other mods and `SDViOSTouchControls` in place.
-3. Check that `Mods/XLGIOS.Manager/manifest.json` shows `1.5.2`. Avoid a nested `Mods/Mods` directory. Restart the game and look for **MODS** on the title screen.
+3. Check that `Mods/XLGIOS.Manager/manifest.json` shows `1.6.0`. Avoid a nested `Mods/Mods` directory. Restart the game and look for **MODS** on the title screen.
 
 | Symptom | What to check |
 | --- | --- |
@@ -144,8 +155,8 @@ Touches beginning in the lower-left stick area stay with the stick while you dra
 After committing your changes to `main`, push an unused tag in the form `vX.Y.Z`. Replace the example tag below with your chosen version.
 
 ~~~sh
-git tag -a v1.4.3 -m "Release v1.4.3"
-git push origin v1.4.3
+git tag -a v1.4.4 -m "Release v1.4.4"
+git push origin v1.4.4
 ~~~
 
 [GitHub Actions](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/actions/workflows/release.yml) checks the source inventory, runs Python and C# tests, and builds all three platforms in parallel on Windows runners. Windows uses PyInstaller, macOS uses Zig and ad hoc signing, and Linux uses Go. The workflow checks archive contents, architectures, and hashes, then runs service self-tests on both Linux and macOS architectures. Windows runs its self-test during the build.
@@ -162,7 +173,7 @@ $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $python -m pip install -r src/requirements.txt
 & $python -m unittest discover -s src -p 'test_*.py'
 dotnet run --project tests/MobileTests.csproj -c Release
-$env:RELEASE_TAG = 'v1.4.2'
+$env:RELEASE_TAG = 'v1.4.3'
 & $python src/release.py all
 ~~~
 
