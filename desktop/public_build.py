@@ -21,6 +21,8 @@ def stage(dest):
     components.mkdir()
     for name in local_setup.SOURCE_FILES:
         shutil.copyfile(ROOT/'mobile'/name,components/name)
+    for name in local_setup.PORT_FILES:
+        shutil.copyfile(ROOT/'port'/name,components/name)
     shutil.copyfile(ROOT/'mobile/manifest.json',components/'component.json')
     (components/'version.txt').write_text(product.VERSION,encoding='ascii')
     with tempfile.TemporaryDirectory(dir=ROOT/'artifacts') as tmp:
@@ -46,7 +48,7 @@ def windows():
         archive=CArchiveReader(str(exe))
         reject_private(archive.toc)
         data={n.replace('\\','/'):n for n in archive.toc}
-        expected={'components/'+n for n in (*local_setup.SOURCE_FILES,'component.json','links.zip','version.txt')}
+        expected={'components/'+n for n in (*local_setup.SOURCE_FILES,*local_setup.PORT_FILES,'component.json','links.zip','version.txt')}
         if {n for n in data if n.startswith('components/')}!=expected:
             raise ValueError('Unexpected app resources in Windows executable')
         if archive.extract(data['components/links.zip'])!=(src/'components/links.zip').read_bytes():

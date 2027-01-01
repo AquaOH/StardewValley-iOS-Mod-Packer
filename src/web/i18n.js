@@ -3,8 +3,14 @@
 (()=>{
 let en=localStorage.getItem('xlgios.lang')==='en';
 const dictionary={
-'首次打包会从 GitHub 下载并校验 iOS 运行时。手机管理器在本机编译，需要 .NET 8 SDK。取消勾选可使用基础打包。':'First build downloads and verifies the iOS runtime from GitHub. The optional in-game manager is compiled locally with the .NET 8 SDK. Uncheck it for a basic build.',
-'手机管理器需要 .NET 8 SDK。可先关闭手机管理器，仅使用基础打包。':'The manager requires .NET 8 SDK. Uncheck it for a basic build.',
+'手机自动接收 nxm 链接（实验性）':'Receive nxm links on iOS (experimental)',
+'默认兼容模式保留管理器和手动粘贴。额外的链接组件若签名失败，会导致游戏启动闪退。':'Compatibility mode keeps the manager and pasted links. An invalid signature on the extra URL framework can prevent launch.',
+'兼容模式的启动文件校验失败。':'The compatibility build does not match the original launcher.',
+'首次打包会从 GitHub 下载并校验 iOS 运行时。生成 IPA 需要 .NET 8 SDK，用于在本机适配 SMAPI。':'The first build downloads and verifies the iOS runtime from GitHub. Building an IPA requires .NET 8 SDK to adapt SMAPI locally.',
+'请先安装 .NET 8 SDK，用于在本机适配 SMAPI 和编译手机管理器。':'Install .NET 8 SDK to adapt SMAPI locally and compile the manager.',
+'适配 iOS 资源目录与 SMAPI 日志':'Preparing iOS content paths and SMAPI logging',
+'无法适配 SMAPI，请检查 .NET 8 SDK、游戏版本和 SMAPI 安装。':'Could not adapt SMAPI. Check .NET 8 SDK, the game version and your SMAPI installation.',
+'SMAPI 校验失败。':'SMAPI validation failed.',
 '正在本机准备 iOS 组件…':'Preparing iOS components locally…',
 '本地编译手机管理器失败，请检查 .NET 8 SDK 和 SMAPI。':'Local manager build failed. Check the .NET 8 SDK and SMAPI.',
 '无法获取 iOS 运行时，请检查网络或手动放置已校验的运行时。':'Cannot download the iOS runtime. Check connectivity or provide the verified runtime locally.',

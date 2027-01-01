@@ -58,6 +58,8 @@ function choose(k,enable){
   selected.add(k);
 }
 function lock(){
+  $('includeManager').disabled=busy||running;
+  $('phoneLinks').disabled=busy||running||!$('includeManager').checked;
   for(const id of ['browse','browseFolder','lookup','reload','clear','config','save','quit'])
     $(id).disabled=running||busy;
   $('build').disabled=running||busy||errors.length>0||!state;
@@ -206,8 +208,9 @@ function job(j){
 function build(only){
   if(running||busy||errors.length)return;
   running=true;lock();
-  api('build',{keys:[...selected],only,manager:$('includeManager').checked,config:$('config').checked}).then(job).catch(e=>job({phase:'error',message:e.message}));
+  api('build',{keys:[...selected],only,manager:$('includeManager').checked,phoneLinks:$('phoneLinks').checked,config:$('config').checked}).then(job).catch(e=>job({phase:'error',message:e.message}));
 }
+$('includeManager').onchange=()=>{if(!$('includeManager').checked)$('phoneLinks').checked=false;lock()};
 $('build').onclick=()=>build(false);
 $('modsZip').onclick=()=>build(true);
 $('quit').onclick=async()=>{

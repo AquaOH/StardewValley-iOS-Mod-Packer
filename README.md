@@ -22,7 +22,7 @@ Pick the archive for your computer from [Releases](https://github.com/AquaOH/Sta
 | Linux x86_64 | `linux-x64.tar.gz` | Run `./StardewValley-iOS-Mod-Packer` in the extracted folder. |
 | Linux ARM64 | `linux-arm64.tar.gz` | Run `./StardewValley-iOS-Mod-Packer` in the extracted folder. |
 
-The desktop tool includes its runtime. You can launch it and build a basic IPA without installing Python, Go, or .NET.
+The desktop tool includes its runtime. Building an IPA requires the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). The packer adapts SMAPI's content paths and console logging in a temporary directory. Your PC installation stays unchanged.
 
 - **macOS** targets macOS 11 or later. The app has an ad hoc signature and has not been signed with an Apple Developer ID or notarized. macOS may block it from opening.
 - **Linux** targets desktop distributions that use glibc. Keep the `lib` directory and preserve executable permissions. Run `./StardewValley-iOS-Mod-Packer --self-test` to check bundled resources and the local service.
@@ -33,7 +33,7 @@ The desktop tool includes its runtime. You can launch it and build a basic IPA w
 2. Launch the packer and open the [local web interface](http://127.0.0.1:17816/). Refresh any tab left open from a previous version. Select **EN** in the top bar to switch to English.
 3. Check the game version and folder. If detection fails, select **Change folder** and enter the directory containing `Stardew Valley.dll`. On macOS, you can select the game bundle or its `Contents/MacOS` directory.
 4. Select installed mods, import files or folders, or paste a Nexus Mods link. The packer selects required dependencies available in your library and flags missing or duplicate versions. For a first test, start with Content Patcher alone.
-5. To manage mods on the device, install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and select **In-game mod manager**. The packer compiles it locally using the project's source and your game references. Leave it unchecked for a basic IPA without the mobile manager or its `nxm://` handler.
+5. Select **In-game mod manager** to compile the manager locally. Leave **Receive nxm links on iOS** unchecked for the default compatibility mode. The manager can still import ZIPs and accept pasted authorized links.
 6. Click **Build IPA**. The first build downloads the [SDViosport runtime](https://github.com/DeadAKJ/SDViosport/releases/tag/latest) and verifies its SHA-256 digest. You can also place the verified runtime at `runtime/StardewValley-iOS.ipa` under the data directory before building.
 7. Open **Output folder** to find the `*-unsigned.ipa` file and its JSON report. Sign and install the IPA with your preferred tool, such as [Sideloadly](https://sideloadly.io/). The packer itself needs no Apple ID or signing certificate.
 
@@ -73,7 +73,7 @@ You can also paste a valid `nxm://stardewvalley/mods/…/files/…` link. [Nexus
 - **Windows** — Enable `nxm://` in **Settings**. Register it again after moving the EXE. The packer changes only the current user's association and leaves another manager's registration intact. Disabling it removes the packer's own registration.
 - **Linux** — The desktop environment needs `xdg-open` and `xdg-mime`. Enabling the handler registers `app.xlgios.desktop` in your user applications directory.
 - **macOS** — The app bundle declares the `nxm` scheme. macOS manages the default handler.
-- **iPhone and iPad** — Build and sign a full IPA with the manager enabled. Use a signing tool that supports nested frameworks. The IPA includes `CFBundleURLTypes` and `XLGIOSLinks.framework`. Updating the plugin ZIP alone cannot register the scheme.
+- **iPhone and iPad** — Automatic link handling is experimental. Enable both the manager and **Receive nxm links on iOS**, then sign the entire IPA including nested frameworks. Updating the plugin ZIP alone cannot register the scheme. If a crash report mentions an invalid signature for `XLGIOSLinks.framework`, rebuild with automatic handling off and sign the new IPA with the same app identifier.
 
 **Optional desktop SSO.** The [official SSO integration](https://github.com/Nexus-Mods/sso-integration-demo) requires a project-specific application slug from Nexus Mods. Set `XLGIOS_NEXUS_SLUG` before starting the desktop tool to enable browser authorization. This project has no registered slug and uses personal API keys by default. Review the [Nexus Mods API policy](https://help.nexusmods.com/article/114-api-terms-of-use) before distributing an integration.
 

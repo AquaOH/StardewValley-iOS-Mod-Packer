@@ -59,7 +59,7 @@ def create(home,port,resources=None):
             'issues':state['issues'],'initial':cfg.get('selected',defaults),
             'added':[m.key for m in items if batch and m.path.is_relative_to(batch)],
             'out':str(out),'job':state['job'],'platform':sys.platform,'versionTag':product.VERSION,
-            'distributed':product.DISTRIBUTED,'hasHost':host.is_file(),'hasManager':local_setup.installed(),
+            'distributed':product.DISTRIBUTED,'hasHost':host.is_file(),'hasManager':local_setup.manager_installed(),
             'canCompile':bool(local_setup.dotnet_path()),'slug':slug if re.fullmatch(r'[a-zA-Z0-9_-]{1,80}',slug) else ''}
 
     @app.before_request
@@ -105,13 +105,13 @@ def create(home,port,resources=None):
         chosen,errors=mods.resolve(state['mods'],keys,state['status']['api'])
         if state['status']['error']: errors.insert(0,state['status']['error'])
         return chosen,errors
-    def work(game,chosen,config,only,manager):
+    def work(game,chosen,config,only,manager,phone_links):
         def progress(p,msg): state['job']=dict(phase='running',percent=p,message=msg)
         try:
             if product.DISTRIBUTED and (manager or not only):
                 progress(1,'正在本机准备 iOS 组件…')
-                local_setup.prepare(game,host,manager)
-            result=pack.build(game,host,out,chosen,config,progress,only,manager)
+                local_setup.prepare(game,host,manager,phone_links and not only)
+            result=pack.build(game,host,out,chosen,config,progress,only,manager,phone_links)
             state['job']=dict(phase='done',percent=100,result=result)
         except Exception as e:
             msg=str(e) if isinstance(e,(Problem,OSError)) else f'打包失败（{type(e).__name__}），请刷新目录后重试。'
@@ -188,7 +188,7 @@ def create(home,port,resources=None):
                 cfg['selected']=data['keys']
                 save_cfg()
                 state['job']=dict(phase='running',percent=1,message='准备文件')
-                Thread(target=work,args=(state['game'],chosen,bool(data.get('config')),bool(data.get('only')),bool(data.get('manager',True))),
+                Thread(target=work,args=(state['game'],chosen,bool(data.get('config')),bool(data.get('only')),bool(data.get('manager',True)),data.get('phoneLinks') is True),
                        daemon=False).start()
                 return state['job']
             abort(404)

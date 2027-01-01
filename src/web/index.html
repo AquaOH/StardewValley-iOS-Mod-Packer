@@ -49,7 +49,9 @@
       <div class="builtin"><i data-i="box"></i><div>游戏本体 <small>含完整 Content 资源</small></div><i data-i="check"></i></div>
       <div class="builtin"><i data-i="phone"></i><div>SMAPI 与触控组件<small>SDViosport · <span id="iosVer">iPhone / iPad</span></small></div><i data-i="check"></i></div>
       <label class="builtin"><i data-i="settings"></i><div>手机 Mod 管理器<small>标题画面 → MODS · 中文 / EN</small></div><input id="includeManager" type="checkbox" checked style="margin-left:auto;accent-color:#226446"></label>
-      <p id="localSetup" class="footnote" hidden>首次打包会从 GitHub 下载并校验 iOS 运行时。手机管理器在本机编译，需要 .NET 8 SDK。取消勾选可使用基础打包。</p>
+      <label class="config" style="margin-top:14px"><input type="checkbox" id="phoneLinks">手机自动接收 nxm 链接（实验性）</label>
+      <small id="linksWarning">默认兼容模式保留管理器和手动粘贴。额外的链接组件若签名失败，会导致游戏启动闪退。</small>
+      <p id="localSetup" class="footnote" hidden>首次打包会从 GitHub 下载并校验 iOS 运行时。生成 IPA 需要 .NET 8 SDK，用于在本机适配 SMAPI。</p>
       <div class="line chosen"><strong id="chosen">已选 0 个 Mod</strong><button class="link" id="clear">清空选择</button></div>
       <div id="selected"></div>
       <label class="config"><input type="checkbox" id="config">沿用 Mod 的 config.json</label>

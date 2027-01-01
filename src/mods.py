@@ -12,7 +12,10 @@ TOUCH = 'com.deadakj.sdviostouchcontrols'
 MANAGER = 'xlgios.manager'
 CP = 'pathoschild.contentpatcher'
 CORE = ['Stardew Valley.dll', 'StardewValley.GameData.dll', 'xTile.dll', 'BmFont.dll',
-        'CPExtBmFont.dll', 'Lidgren.Network.dll', 'StardewModdingAPI.dll']
+        'CPExtBmFont.dll', 'Lidgren.Network.dll', 'System.Data.HashFunction.Interfaces.dll',
+        'System.Data.HashFunction.Core.dll', 'System.Data.HashFunction.xxHash.dll',
+        'Steamworks.NET.dll', 'GalaxyCSharp.dll', 'TextCopy.dll',
+        'Microsoft.Extensions.DependencyInjection.Abstractions.dll', 'StardewModdingAPI.dll']
 class Problem(Exception):
     pass
 

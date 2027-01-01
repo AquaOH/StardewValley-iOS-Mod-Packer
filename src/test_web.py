@@ -1,5 +1,5 @@
 """Headless UI integration on a disposable local library. Run with pytest-free Playwright."""
-import argparse, json, sys, tempfile, threading, zipfile
+import argparse, hashlib, json, sys, tempfile, threading, zipfile
 from pathlib import Path
 from waitress import create_server
 import server
@@ -28,6 +28,13 @@ def run(testdir, url, build, screenshots, full=True):
         expect(el('#build')).to_contain_text('Build IPA')
         expect(el('#chosen')).to_contain_text('Selected')
         expect(el('aside')).to_contain_text('In-game mod manager')
+        expect(el('#phoneLinks')).not_to_be_checked()
+        el('#phoneLinks').check()
+        el('#includeManager').uncheck()
+        expect(el('#phoneLinks')).to_be_disabled()
+        expect(el('#phoneLinks')).not_to_be_checked()
+        el('#includeManager').check()
+        expect(el('#phoneLinks')).to_be_enabled()
         expect(el('.row').first).not_to_contain_text('代码 Mod')
         snap('english')
         el('#keyBtn').click()
@@ -68,6 +75,20 @@ def run(testdir, url, build, screenshots, full=True):
             expect(el('#result')).to_be_visible(timeout=120000)
             print(el('#result').inner_text(),flush=True)
             expect(el('#result')).to_contain_text('待签名')
+            if full:
+                import pack,mods
+                ipa=next((testdir/'output').glob('*-unsigned.ipa'))
+                report=json.loads(ipa.with_suffix('.json').read_text('utf-8'))
+                assert report['compatibilityMode'] and not report['nxmProtocol']
+                with zipfile.ZipFile(ipa) as z,zipfile.ZipFile(testdir/'runtime/StardewValley-iOS.ipa') as host:
+                    for name in ('Info.plist','SDViOS'):
+                        assert z.read(pack.APP+name)==host.read(pack.APP+name)
+                    assert not any(n.startswith(pack.APP+pack.BRIDGE) for n in z.namelist())
+                    assert pack.APP+pack.MANAGER_ROOT+'XLGIOS.Manager.dll' in z.namelist()
+                    assert all(pack.APP+n in z.namelist() for n in mods.CORE)
+                    port=z.read(pack.APP+'StardewModdingAPI.dll')
+                    assert hashlib.sha256(port).hexdigest()==report['smapiPortSHA256']
+                    assert b'get_BundleDir' in port
             snap('success')
         if not full:
             assert not failures,failures

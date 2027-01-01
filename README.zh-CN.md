@@ -4,7 +4,7 @@
 
 **只提供打包工具。** 仓库和 Release 不包含星露谷游戏本体、IPA、SMAPI 二进制文件、玩家 Mod 或已编译的手机管理器。需要自行准备电脑版游戏和 [SMAPI](https://smapi.io/)。首次打包从 [SDViosport](https://github.com/DeadAKJ/SDViosport/releases/tag/latest) 获取运行时并在本机校验 SHA-256。也可提前将已验证的运行时放在数据目录的 `runtime/StardewValley-iOS.ipa`。
 
-基础打包无需额外开发环境。勾选「手机 Mod 管理器」时需要本机的 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)，程序会使用随工具提供的项目源码和本机游戏引用编译管理器。关闭该选项不会安装管理器或注册手机端 nxm 链接。游戏文件和编译结果留在用户设备上。
+生成 IPA 需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)。打包器在临时目录里适配 SMAPI 的资源路径和日志功能，保留电脑游戏原文件。勾选「手机 Mod 管理器」时会在本机编译该插件。默认兼容模式支持手动粘贴授权链接和导入 ZIP，手机自动接收 `nxm://` 需要单独开启。
 
 在 Windows、macOS 或 Linux 上选择自己的《星露谷物语》PC 版、SMAPI 和 Mod，生成一份供个人签名安装的 iOS IPA。内置的 **XLGIOS Mod Manager** 在游戏标题画面提供 `MODS` 入口，用于在 iPhone 或 iPad 上管理 Mod。电脑和手机界面支持简体中文与 English。
 
@@ -53,7 +53,7 @@ macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Appl
 
 **Windows** 进入「设置」检查 `nxm://` 是否已开启。如果移动过 EXE 请重新关联。设置只修改当前用户的协议关联。Windows 的同一协议只能有一个默认程序，若已有 Vortex 或其他管理器，工坊不会强制覆盖。此处理器只接受星露谷下载链接。关闭接收会取消工坊自己的注册。
 
-**iPhone / iPad** 自动唤起需要签名安装 1.2 的完整 IPA。新版包含 `CFBundleURLTypes` 和 `XLGIOSLinks.framework`，只替换插件 ZIP 无法添加系统协议。请使用能签名嵌套 Framework 的工具。收到链接后在标题画面处理，已进入存档时请先安全返回标题画面。旧版升级请同时检查下方的插件更新方法。
+**iPhone / iPad** 自动唤起是实验功能，需要同时勾选「手机 Mod 管理器」和「手机自动接收 nxm 链接」并重新签名安装完整 IPA。请使用能签名嵌套 Framework 的工具。只替换插件 ZIP 无法添加系统协议。如果启动闪退且日志提示 `XLGIOSLinks.framework` 签名无效，请关闭自动接收后重新打包，使用相同的应用标识签名覆盖安装。收到链接后在标题画面处理。
 
 如果浏览器未发起跳转、账号不符、授权过期或作者未提供管理器下载，可以重新走官网流程，或手动下载 ZIP 并导入。获得授权的 NXM 链接仍可直接粘贴。不要把地址中的 https 替换成 nxm。
 
