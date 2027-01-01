@@ -19,6 +19,11 @@ try{
     pad.Down(1);pad.Clear();Check(!pad.Active);
     Check(PadInput<int>.Slot(0,-1)==11&&PadInput<int>.Slot(11,1)==0);
     Console.WriteLine("PASS: quick taps, held keys, simultaneous presses, cancellation, reset and item cycling.");
+    Check(FieldLayout.Fit(404,92,150,34,56,4,756,340)==(329d,75d,150d,34d));
+    Check(FieldLayout.Fit(404,230,150,34,56,4,756,147)==(329d,113d,150d,34d));
+    Check(FieldLayout.Fit(25,5,62,26,56,4,756,147)==(56d,4d,112d,32d));
+    Check(FieldLayout.Fit(785,100,164,48,56,4,756,147)==(592d,76d,164d,48d));
+    Console.WriteLine("PASS: inline text position, keyboard clearance and safe-area margins.");
     var lib=new Library(root.FullName);
     string input=Path.Combine(root.FullName,"New.zip");
     void Archive(params (string name,string data)[] entries){

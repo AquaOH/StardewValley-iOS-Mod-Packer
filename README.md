@@ -100,10 +100,10 @@ If **MODS** is missing, check `ErrorLogs/SMAPI-latest.txt` and `ErrorLogs/engine
 
 ### Touch controls
 
-- Open **MODS** on the title screen. **Touch → Hotkeys** opens the shortcut drawer separately.
-- During character creation, tap a text field or choose **Type** and select Name, Farm or Favorite. Tap **Done** to apply the current field. Cancelling or switching fields discards unsubmitted text.
-- Tap menus directly or use **Pad** for directional navigation, A and B. A yellow outline marks the selected item. New games include a **Skip intro** button during the opening sequence. Some mod menus require direct taps.
-- On the farm, drag the stick to move. A interacts, X uses tools, Y opens the menu, B goes back, and L / R cycle inventory slots. These bindings assume the default PC controls. In **Touch**, change button size or adjust game UI scaling once a farm is loaded.
+- Open **MODS** on the title screen. **⚙ → Hotkeys** opens the shortcut drawer separately.
+- Tap a character creation field to edit in place. The field moves up only when the iOS keyboard would cover it. Tap **Done** on the keyboard to confirm, or tap outside to dismiss it.
+- Menus start with a gold focus ring. Move with the arrows, confirm with A, and go back with B. L / R switch inventory tabs. Left and right adjust sliders and plus/minus options. Use **Hide** for direct touch or **Pad** to restore menu navigation. New games include a **Skip intro** button during the opening sequence. Some mod menus require direct taps.
+- On the farm, drag the stick to move. A interacts, X uses tools, Y opens the menu, B goes back, and L / R cycle inventory slots. These bindings assume the default PC controls. In **⚙**, change button size or adjust game UI scaling once a farm is loaded.
 - This touch layer runs on the PC game. Individual game screens and custom mod menus retain their own layouts.
 
 ## Publish a release

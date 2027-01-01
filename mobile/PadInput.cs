@@ -18,3 +18,15 @@ internal sealed class PadInput<T> where T:notnull
     }
     internal static int Slot(int index,int step)=>(12+index+step)%12;
 }
+
+internal static class FieldLayout
+{
+    internal static (double X,double Y,double W,double H) Fit(double cx,double cy,double w,double h,
+        double left,double top,double right,double bottom)
+    {
+        w=Math.Min(Math.Max(112,w),Math.Max(1,right-left));
+        h=Math.Min(Math.Clamp(h,32,48),Math.Max(1,bottom-top));
+        return (Math.Clamp(cx-w/2,left,Math.Max(left,right-w)),
+            Math.Clamp(cy-h/2,top,Math.Max(top,bottom-h)),w,h);
+    }
+}

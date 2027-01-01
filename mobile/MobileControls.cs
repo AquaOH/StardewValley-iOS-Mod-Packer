@@ -23,7 +23,7 @@ internal sealed partial class ManagerView
     UITextField? input;
     IClickableMenu? lastMenu;
     string layout="";
-    bool padOn=true,menuPad,expanded;
+    bool padOn=true,menuPad=true;
     int padSize=1;
     object? original;
     Type? originalType;
@@ -43,10 +43,11 @@ internal sealed partial class ManagerView
         if(File.Exists(SettingsFile)){
             var fields=File.ReadAllLines(SettingsFile);
             padOn=fields.ElementAtOrDefault(0)!="off";
+            menuPad=fields.ElementAtOrDefault(2)!="off";
             if(int.TryParse(fields.ElementAtOrDefault(1),out var size))padSize=Math.Clamp(size,0,2);
         }
     }
-    void SaveControls()=>File.WriteAllLines(SettingsFile,new[]{padOn?"on":"off",padSize.ToString()});
+    void SaveControls()=>File.WriteAllLines(SettingsFile,new[]{padOn?"on":"off",padSize.ToString(),menuPad?"on":"off"});
 
     // The legacy bar uses raw pixels (34px high) and its MODS item is a hotkey
     // drawer. Keep the original tap-to-click pipeline, replacing only the pad UI.
@@ -83,29 +84,33 @@ internal sealed partial class ManagerView
         var inset=win.SafeAreaInsets;
         double l=(double)inset.Left+8,t=(double)inset.Top+6,
             r=(double)(win.Bounds.Width-inset.Right)-8,b=(double)(win.Bounds.Height-inset.Bottom)-8;
-        var signature=$"{l}/{t}/{r}/{b}/{AtTitle}/{menu}/{Context.IsWorldReady}/{InIntro}/{expanded}/{padOn}/{menuPad}/{padSize}/{boxes.Count}/{zh}";
+        var signature=$"{l}/{t}/{r}/{b}/{AtTitle}/{menu}/{Context.IsWorldReady}/{InIntro}/{padOn}/{menuPad}/{padSize}/{boxes.Count}/{zh}";
         if(signature!=layout){
             ReleasePad();
             foreach(var item in dock)item.RemoveFromSuperview();
             dock.Clear();
             double x=l;
-            void Top(string label,double width,Action action,bool strong=false){
-                var button=Button(label,new CGRect(x,t,width,44),action,strong);
-                button.Layer.CornerRadius=13;
-                button.Alpha=0.94f;
+            void Top(string label,double width,Action action,string description){
+                var button=Button(label,new CGRect(x,t,width,44),action,true);
+                button.AccessibilityLabel=description;
+                button.Layer.CornerRadius=16;
+                button.Layer.BorderColor=UIColor.FromRGBA(255,243,204,120).CGColor;
+                button.Layer.BorderWidth=1;
+                button.BackgroundColor=UIColor.FromRGBA(32,29,28,178);
+                button.SetTitleColor(UIColor.FromRGB(255,243,210),UIControlState.Normal);
+                button.TitleLabel!.Font=UIFont.BoldSystemFontOfSize(label=="⚙"?22:14);
                 AddDock(button);
                 x+=width+6;
             }
-            if(AtTitle)Top(L("模组 MODS","MODS"),zh?106:86,Show,true);
-            Top(L("触控","Touch"),68,Settings);
-            if(InIntro)Top(L("跳过开场","Skip intro"),106,()=>{
+            if(AtTitle)Top("MODS",72,Show,L("模组管理","Manage mods"));
+            Top("⚙",44,Settings,L("触控设置","Touch settings"));
+            if(InIntro)Top(L("跳过开场","Skip intro"),98,()=>{
                 if(InIntro)Game1.currentMinigame.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Escape);
-            });
-            if(menu||expanded)Top(L("键盘","Type"),64,()=>Edit(null));
-            if(menu)Top(menuPad?L("收起手柄","Hide pad"):L("手柄","Pad"),menuPad?92:64,()=>{
-                menuPad=!menuPad;Attach();
-            });
-            if(!menu&&Context.IsWorldReady)Top(expanded?"−":"+",44,()=>{expanded=!expanded;Attach();});
+            },L("跳过开场","Skip intro"));
+            if(boxes.Count>0)Top(L("键盘","Type"),60,()=>Edit(null),L("输入文字","Type text"));
+            if(menu)Top(menuPad?L("收起","Hide"):L("手柄","Pad"),60,()=>{
+                menuPad=!menuPad;Attach();SaveControls();
+            },menuPad?L("收起手柄","Hide pad"):L("显示手柄","Show pad"));
             if((menu&&menuPad)||(!menu&&Context.IsWorldReady&&padOn))BuildPad(l,t,r,b,menu);
             layout=signature;
             trace($"Touch layout: title={AtTitle}, menu={Screen?.GetType().Name??"none"}, fields={boxes.Count}, pad={(menu?menuPad:Context.IsWorldReady&&padOn)}, intro={InIntro}");
@@ -201,61 +206,77 @@ internal sealed partial class ManagerView
     TextBox? target;
     bool editing;
     long cooldown;
+    CGRect? editFrame;
     void Edit(TextBox? selected)
     {
         if(game==null||panel!=null||controls!=null||editor!=null)return;
         RefreshMenu();
         var current=selected??Game1.keyboardDispatcher?.Subscriber as TextBox??boxes.FirstOrDefault().Box;
-        if(current==null){
-            Hint(L("请先点选游戏里的输入框","Select a game text field first"));
-            return;
-        }
+        if(current==null)return;
         ReleasePad();
-        var win=game;
-        double left=(double)win.SafeAreaInsets.Left+10,top=(double)win.SafeAreaInsets.Top+7;
-        double width=(double)win.Bounds.Width-left-(double)win.SafeAreaInsets.Right-10;
         target=current;
         target.Selected=false;
-        editor=new UIView(win.Bounds){BackgroundColor=UIColor.FromWhiteAlpha(0,0.6f)};
-        var bar=new UIView(new CGRect(left,top,width,boxes.Count>1?116:66)){BackgroundColor=UIColor.FromRGB(246,248,241)};
-        bar.Layer.CornerRadius=14;
-        editor.AddSubview(bar);
-        input=new UITextField(new CGRect(9,10,width-177,46)){
-            Text=current.Text,SecureTextEntry=current.PasswordBox,BorderStyle=UITextBorderStyle.RoundedRect,
-            ClearButtonMode=UITextFieldViewMode.WhileEditing,
+        // Keep the game visible. One native field occupies the selected game
+        // field, with no title strip, duplicated form or second row of controls.
+        var shield=new UIControl(game.Bounds){BackgroundColor=UIColor.Clear};
+        shield.TouchDown+=(_,_)=>Guard(()=>FinishEdit(true,false));
+        editor=shield;
+        input=new UITextField{
+            SecureTextEntry=current.PasswordBox,Text=current.Text,BorderStyle=UITextBorderStyle.None,
+            BackgroundColor=UIColor.FromRGB(255,240,194),TextColor=UIColor.FromRGB(63,36,22),
+            TintColor=UIColor.FromRGB(132,66,19),Font=UIFont.BoldSystemFontOfSize(16),
+            TextAlignment=UITextAlignment.Center,AccessibilityLabel=boxes.FirstOrDefault(p=>p.Box==current).Label,
+            AutocapitalizationType=UITextAutocapitalizationType.None,
             AutocorrectionType=UITextAutocorrectionType.No,ReturnKeyType=UIReturnKeyType.Done};
+        input.Layer.CornerRadius=5;
+        input.Layer.BorderColor=UIColor.FromRGB(104,56,24).CGColor;
+        input.Layer.BorderWidth=2;
         input.EditingDidEndOnExit+=(_,_)=>Guard(()=>FinishEdit(true));
-        bar.AddSubview(input);
-        bar.AddSubview(Button(L("取消","Cancel"),new CGRect(width-160,10,73,46),()=>FinishEdit(false)));
-        bar.AddSubview(Button(L("完成","Done"),new CGRect(width-80,10,71,46),()=>FinishEdit(true),true));
-        if(boxes.Count>1){
-            double cw=(width-14)/boxes.Count;
-            for(int i=0;i<boxes.Count;i++){
-                var field=boxes[i];
-                bar.AddSubview(Button(field.Label,new CGRect(9+i*cw,62,cw-5,44),()=>{
-                    FinishEdit(false);Edit(field.Box);
-                },field.Box==current));
-            }
-        }
-        win.AddSubview(editor);
-        bool focus=input.BecomeFirstResponder();
-        trace($"Keyboard open: focus={focus}, fields={boxes.Count}");
+        input.EditingDidEnd+=(_,_)=>{if(!editing)Guard(()=>FinishEdit(true,false));};
+        shield.AddSubview(input);
+        game.AddSubview(shield);
+        try{
+            PositionEditor();
+            bool focus=input.BecomeFirstResponder();
+            trace($"Inline keyboard focus={focus}, fields={boxes.Count}");
+            if(!focus)FinishEdit(false);
+        }catch{FinishEdit(false);throw;}
     }
-    void FinishEdit(bool apply)
+    void PositionEditor()
+    {
+        if(editor==null||input==null||game==null||target==null)return;
+        var native=ToPoints(new Rectangle(target.X,target.Y,target.Width,target.Height));
+        var safe=game.SafeAreaInsets;
+        double bottom=(double)(game.Bounds.Height-safe.Bottom);
+        if(UIDevice.CurrentDevice.CheckSystemVersion(15,0)){
+            var keyboard=editor.KeyboardLayoutGuide.LayoutFrame;
+            if(keyboard.Height>0 && keyboard.Y>0)bottom=Math.Min(bottom,(double)keyboard.Y);
+        }
+        var rect=FieldLayout.Fit((double)native.GetMidX(),(double)native.GetMidY(),
+            (double)native.Width,(double)native.Height,(double)safe.Left+6,
+            (double)safe.Top+3,(double)(game.Bounds.Width-safe.Right)-6,bottom-5);
+        var field=new CGRect(rect.X,rect.Y,rect.W,rect.H);
+        if(editFrame!=field){
+            input.Frame=field;
+            editFrame=field;
+        }
+    }
+    void FinishEdit(bool apply,bool submit=true)
     {
         if(editor==null||editing)return;
         editing=true;
         try{
             var box=target;
-            var text=input?.Text??"";
+            // Resign first to let the IME commit the candidate before reading.
             input?.ResignFirstResponder();
+            var text=input?.Text??"";
             editor.RemoveFromSuperview();
-            editor=null;target=null;input=null;
-            cooldown=Environment.TickCount64+500;
+            editor=null;target=null;input=null;editFrame=null;
+            cooldown=Environment.TickCount64+250;
             if(box!=null){
                 if(apply&&ReferenceEquals(lastMenu,Screen)){
                     box.Text=text;
-                    if(boxes.Count<2){
+                    if(submit&&boxes.Count<2){
                         box.Selected=true;
                         try{box.RecieveCommandInput('\r');}finally{box.Selected=false;}
                     }
@@ -273,7 +294,7 @@ internal sealed partial class ManagerView
         hint?.RemoveFromSuperview();
         double width=Math.Min(350,(double)game.Bounds.Width-60);
         hint=Label(text,new CGRect(((double)game.Bounds.Width-width)/2,66,width,42),true,UIColor.White);
-        hint.BackgroundColor=green;
+        hint.BackgroundColor=UIColor.FromRGBA(32,29,28,207);
         hint.TextAlignment=UITextAlignment.Center;
         hint.UserInteractionEnabled=false;
         game.AddSubview(hint);
@@ -287,8 +308,14 @@ internal sealed partial class ManagerView
                 ReleasePad();return;
             }
             if(hint!=null&&Environment.TickCount64>hintUntil){hint.RemoveFromSuperview();hint=null;}
-            if(panel!=null||controls!=null||editor!=null)return;
+            if(editor!=null){
+                if(!ReferenceEquals(Screen,lastMenu))FinishEdit(false);
+                else PositionEditor();
+                return;
+            }
+            if(panel!=null||controls!=null)return;
             if(!ReferenceEquals(Screen,lastMenu))Attach();
+            TrackFocus();
             if(Game1.keyboardDispatcher?.Subscriber is TextBox box && box.Selected && Screen!=null
                 && Environment.TickCount64>cooldown)Edit(box);
         }catch(Exception ex){Report(ex);}
@@ -301,25 +328,94 @@ internal sealed partial class ManagerView
         stick=Vector2.Zero;
         if(knob!=null)knob.Center=center;
     }
+    IClickableMenu? focusPage;
+    ClickableComponent? focused;
+    UIView? outline;
+    CGRect? frame;
+    long nextFocus;
+    static IClickableMenu? Page(IClickableMenu? root)
+    {
+        if(root==null)return null;
+        var page=root.GetChildMenu()??(root as GameMenu)?.GetCurrentPage()??root;
+        for(int i=0;i<6&&page.GetChildMenu() is { } child&&child!=page;i++)page=child;
+        return page;
+    }
+    CGRect ToPoints(Rectangle bounds)
+    {
+        var display=Game1.graphics.GraphicsDevice.PresentationParameters;
+        double scale=Game1.options.uiScale;
+        double sx=(double)game!.Bounds.Width*scale/Math.Max(1,display.BackBufferWidth);
+        double sy=(double)game.Bounds.Height*scale/Math.Max(1,display.BackBufferHeight);
+        return new CGRect(bounds.X*sx,bounds.Y*sy,bounds.Width*sx,bounds.Height*sy);
+    }
     void ClearSelection()
     {
         selection?.RemoveFromSuperview();
-        selection=null;
+        selection=null;outline=null;frame=null;
+        focusPage=null;focused=null;nextFocus=0;
     }
-    void Highlight(Rectangle bounds)
+    static bool Selectable(ClickableComponent? item)=>item!=null&&item.visible&&
+        item.bounds.Width>0&&item.bounds.Height>0&&item.bounds.Right>0&&item.bounds.Bottom>0;
+    ClickableComponent? Resolve(IClickableMenu page)
     {
-        ClearSelection();
-        if(game==null||bounds.Width<=0||bounds.Height<=0)return;
-        var display=Game1.graphics.GraphicsDevice.PresentationParameters;
-        var scale=(double)Game1.options.uiScale;
-        double sx=(double)game.Bounds.Width*scale/Math.Max(1,display.BackBufferWidth);
-        double sy=(double)game.Bounds.Height*scale/Math.Max(1,display.BackBufferHeight);
-        selection=new UIView(new CGRect(bounds.X*sx-3,bounds.Y*sy-3,bounds.Width*sx+6,bounds.Height*sy+6)){
-            UserInteractionEnabled=false,BackgroundColor=UIColor.FromRGBA(255,209,65,45)};
-        selection.Layer.CornerRadius=7;
-        selection.Layer.BorderWidth=3;
-        selection.Layer.BorderColor=UIColor.FromRGB(255,221,80).CGColor;
-        game.AddSubview(selection);
+        var chosen=page.getCurrentlySnappedComponent();
+        if(Selectable(chosen))return chosen;
+        if(page.allClickableComponents==null||page.allClickableComponents.Count==0)page.populateClickableComponentList();
+        page.snapToDefaultClickableComponent();
+        chosen=page.getCurrentlySnappedComponent();
+        if(Selectable(chosen))return chosen;
+        chosen=page.allClickableComponents?.FirstOrDefault(c=>Selectable(c)&&c.myID>=0);
+        if(chosen!=null)page.currentlySnappedComponent=chosen;
+        return chosen;
+    }
+    void TrackFocus()
+    {
+        if(game==null||!menuPad||panel!=null||controls!=null||editor!=null)return;
+        var page=Page(Screen);
+        if(page==null||page is SaveGameMenu||page is DialogueBox { isQuestion:false }){
+            if(selection!=null)ClearSelection();
+            return;
+        }
+        if(page!=focusPage){
+            ClearSelection();
+            focusPage=page;
+        }
+        var chosen=page.getCurrentlySnappedComponent();
+        if(!Selectable(chosen)){
+            if(selection!=null)selection.Hidden=true;
+            if(Environment.TickCount64<nextFocus)return;
+            nextFocus=Environment.TickCount64+300;
+            chosen=Resolve(page);
+        }
+        if(chosen==null)return;
+        if(!ReferenceEquals(focused,chosen)){
+            focused=chosen;
+            trace($"Focus {page.GetType().Name} #{chosen.myID}");
+        }
+        var rect=ToPoints(chosen.bounds);
+        if(rect.GetMaxX()<=0||rect.GetMaxY()<=0||rect.X>=game.Bounds.Width||rect.Y>=game.Bounds.Height){
+            if(selection!=null)selection.Hidden=true;
+            return;
+        }
+        if(selection==null){
+            // Dark outer stroke remains legible on the parchment menus. The
+            // inner gold border and translucent fill track the real hit area.
+            selection=new UIView{UserInteractionEnabled=false,BackgroundColor=UIColor.Clear};
+            selection.Layer.CornerRadius=9;
+            selection.Layer.BorderWidth=2;
+            selection.Layer.BorderColor=UIColor.FromRGB(56,28,11).CGColor;
+            outline=new UIView{UserInteractionEnabled=false,BackgroundColor=UIColor.FromRGBA(255,225,87,42)};
+            outline.Layer.CornerRadius=7;
+            outline.Layer.BorderWidth=3;
+            outline.Layer.BorderColor=UIColor.FromRGB(255,223,76).CGColor;
+            selection.AddSubview(outline);
+            game.AddSubview(selection);
+        }
+        selection.Hidden=false;
+        if(frame==rect)return;
+        frame=rect;
+        selection.Frame=new CGRect(rect.X-5,rect.Y-5,rect.Width+10,rect.Height+10);
+        outline!.Frame=new CGRect(2,2,rect.Width+6,rect.Height+6);
     }
     Vector2 stick;
     UIView? knob;
@@ -360,6 +456,9 @@ internal sealed partial class ManagerView
             }
             Nav("▲",x,y-gap,0);Nav("▶",x+gap,y,1);Nav("▼",x,y+gap,2);Nav("◀",x-gap,y,3);
             Nav("A",r-1.6*gap,y+gap,4);Nav("B",r-0.6*gap,y,5);
+            if(Screen is GameMenu){
+                Nav("L",x-gap,y-1.6*gap,6);Nav("R",r-0.6*gap,y-1.6*gap,7);
+            }
             return;
         }
         double radius=gap*1.34;
@@ -394,8 +493,7 @@ internal sealed partial class ManagerView
     void Navigate(int direction)
     {
         var menu=Screen;
-        if(menu==null)return;
-        trace($"Menu pad: {direction}");
+        if(menu==null||panel!=null||editor!=null||controls!=null)return;
         if(direction==5){
             ClearSelection();
             var active=Game1.activeClickableMenu;
@@ -404,18 +502,64 @@ internal sealed partial class ManagerView
             else active.receiveKeyPress(Microsoft.Xna.Framework.Input.Keys.Escape);
             return;
         }
-        if(menu.getCurrentlySnappedComponent()==null){
-            menu.populateClickableComponentList();
-            menu.snapToDefaultClickableComponent();
+        if(direction is 6 or 7 && menu is GameMenu tabs){
+            tabs.receiveGamePadButton(direction==6?Microsoft.Xna.Framework.Input.Buttons.LeftTrigger:
+                Microsoft.Xna.Framework.Input.Buttons.RightTrigger);
+            ClearSelection();TrackFocus();return;
         }
-        if(direction<4)menu.applyMovementKey(direction);
-        var chosen=menu.getCurrentlySnappedComponent();
+        if(menu is DialogueBox { isQuestion:false } dialogue){
+            if(direction==4)dialogue.receiveLeftClick(dialogue.xPositionOnScreen+dialogue.width/2,
+                dialogue.yPositionOnScreen+dialogue.height/2);
+            return;
+        }
+        var page=Page(menu);
+        if(page==null||page is SaveGameMenu)return;
+        var chosen=Resolve(page);
+        if(page is OptionsPage options && chosen!=null && UseOption(options,chosen,direction)){
+            TrackFocus();
+            return;
+        }
+        if(direction<4){
+            page.applyMovementKey(direction);
+            TrackFocus();
+            return;
+        }
         if(chosen==null){Hint(L("请直接轻点此菜单","Tap this menu directly"));return;}
-        if(direction==4){
-            ClearSelection();
-            var pt=chosen.bounds.Center;
+        var pt=chosen.bounds.Center;
+        if(page==menu||menu is GameMenu gm && page==gm.GetCurrentPage())
             menu.receiveLeftClick(pt.X,pt.Y);
-        }else Highlight(chosen.bounds);
+        else page.receiveLeftClick(pt.X,pt.Y);
+        TrackFocus();
+    }
+    static bool UseOption(OptionsPage page,ClickableComponent slot,int direction)
+    {
+        int row=page.optionSlots.IndexOf(slot),index=page.currentItemIndex+row;
+        if(row<0||index<0||index>=page.options.Count)return false;
+        var item=page.options[index];
+        if(item.greyedOut)return direction==4;
+        if(direction is 1 or 3 && item is OptionsSlider or OptionsPlusMinus or OptionsDropDown){
+            // SDViOS forces controller mode off every tick. Use the game's own
+            // option control just for this keystroke, then restore both flags.
+            var opts=Game1.options;
+            bool gamepad=opts.gamepadControls,snap=opts.snappyMenus;
+            try{
+                opts.gamepadControls=true;
+                opts.snappyMenus=true;
+                item.receiveKeyPress(direction==1?Microsoft.Xna.Framework.Input.Keys.D:Microsoft.Xna.Framework.Input.Keys.A);
+            }finally{
+                opts.gamepadControls=gamepad;
+                opts.snappyMenus=snap;
+            }
+            return true;
+        }
+        if(direction!=4)return false;
+        // The row's center is often on the label, outside the checkbox.
+        if(item is OptionsSlider or OptionsPlusMinus)return true;
+        var point=item.bounds.Center+slot.bounds.Location;
+        if(!slot.bounds.Contains(point))return false;
+        page.receiveLeftClick(point.X,point.Y);
+        if(!page.IsDropdownActive())page.releaseLeftClick(point.X,point.Y);
+        return true;
     }
     internal void Input(IInputHelper inputHelper)
     {
