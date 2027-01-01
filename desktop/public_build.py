@@ -9,7 +9,7 @@ import ios_links,local_setup,product
 OUT=ROOT/'dist'
 WEB=('account.js','app.css','app.js','farm.svg','i18n.js','index.html','leaf.svg','nxm.js')
 PYTHON=('server','start','nxm','pack','nexus','mods','desktop','product','local_setup','prepare_runtime','build_mobile','ios_links')
-DOCS=('README.md','GUIDE.md','LICENSE')
+DOCS=('README.md','README.zh-CN.md','GUIDE.md','LICENSE')
 
 def stage(dest):
     web=dest/'web'

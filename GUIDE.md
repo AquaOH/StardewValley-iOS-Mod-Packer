@@ -14,7 +14,7 @@ Windows 和 Linux 在设置中开启 nxm 接收，macOS 由系统管理默认应
 
 首次安装新版 IPA 后，等待 SMAPI 加载，在游戏标题画面点左上角的 **MODS**。手机端可导入 ZIP、登录 Nexus Mods、解析链接、停用、恢复和移除模组。修改后完全退出并重启游戏。点 EN / 中文可以切换界面语言。
 
-如果之前已装旧版，手机 Mods 非空时不会自动复制新插件。退出游戏，在工坊勾选手机管理器后导出 Mods.zip，解压并将 XLGIOS.Manager 整个目录放进手机 Stardew Valley 的 Mods 下。保留 SDViOSTouchControls，切勿覆盖原存档。详见 [README](README.md)。
+如果之前已装旧版，手机 Mods 非空时不会自动复制新插件。退出游戏，在工坊勾选手机管理器后导出 Mods.zip，解压并将 XLGIOS.Manager 整个目录放进手机 Stardew Valley 的 Mods 下。保留 SDViOSTouchControls，切勿覆盖原存档。详见 [中文 README](README.zh-CN.md)。
 
 ## 第一次使用
 
@@ -57,7 +57,7 @@ Windows 使用程序旁边的 `output` 和 `mod_library`。Mac 的数据根目�
 
 ## 源码与复现
 
-请按 [README 的源码构建步骤](README.md) 准备 .NET 8、Python 3.13、运行时及本机游戏引用，并先构建手机插件。重新生成 EXE 前请先退出旧版服务。
+请按 [中文 README 的源码构建步骤](README.zh-CN.md#从源码构建) 准备开发环境。直接从源码启动完整服务时，请先在本机编译手机插件。
 
 - `python -m unittest -v test_core` 运行清单、依赖、压缩包、来源检查、运行时与 N 网模拟测试。
 - 安装 playwright 并准备好本机 Edge 后，`python test_web.py` 在临时目录测试浏览器流程。加上 `--build` 会在临时目录实际打包。浏览器测试使用装有 Content Patcher 的本机游戏，其中 SVE 依赖测试在已安装对应 Mod 时执行。

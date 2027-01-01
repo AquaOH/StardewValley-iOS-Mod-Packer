@@ -52,10 +52,14 @@ def common(names):
     reject_private(names)
     assert all(not n.endswith('.dll') for n in names)
 
+def check_docs(read):
+    for name in ('README.md','README.zh-CN.md','GUIDE.md','LICENSE'):
+        assert read(P+name)==(root/name).read_bytes(),name
+
 def resources(names,read,folder):
     components=folder+'src/components/'
     assert read(components+'version.txt').decode('ascii')==VERSION
-    assert read(P+'README.md')==(root/'README.md').read_bytes()
+    check_docs(read)
     for n in names:
         if n.startswith(folder+'src/'):
             assert not n.endswith(('.ipa','.dll','.exe','.pdb','.xnb'))
@@ -80,9 +84,9 @@ def verify(path):
     with zipfile.ZipFile(path) as z:
         common(z.namelist())
         assert z.testzip() is None
-        assert z.read(P+'README.md')==(root/'README.md').read_bytes()
         if 'windows' in path.name:
-            assert set(z.namelist())=={P+NAME+'.exe',P+'GUIDE.md',P+'README.md',P+'LICENSE'}
+            check_docs(z.read)
+            assert set(z.namelist())=={P+NAME+'.exe',P+'GUIDE.md',P+'README.md',P+'README.zh-CN.md',P+'LICENSE'}
             exe=z.read(P+NAME+'.exe')
             assert struct.unpack_from('<H',exe,struct.unpack_from('<I',exe,0x3c)[0]+4)[0]==0x8664
             return

@@ -1,115 +1,135 @@
 # Stardew Valley iOS Mod Packer
 
-**只提供打包工具。** 仓库和 Release 不包含星露谷游戏本体、IPA、SMAPI 二进制文件、玩家 Mod 或已编译的手机管理器。需要自行准备电脑版游戏和 [SMAPI](https://smapi.io/)。首次打包从 [SDViosport](https://github.com/DeadAKJ/SDViosport/releases/tag/latest) 获取运行时并在本机校验 SHA-256。也可提前将已验证的运行时放在数据目录的 `runtime/StardewValley-iOS.ipa`。
+**English** · [简体中文](README.zh-CN.md)
 
-基础打包无需额外开发环境。勾选「手机 Mod 管理器」时需要本机的 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)，程序会使用随工具提供的项目源码和本机游戏引用编译管理器。关闭该选项不会安装管理器或注册手机端 nxm 链接。游戏文件和编译结果留在用户设备上。
+Build an unsigned iOS IPA on Windows, macOS, or Linux using your own PC copy of Stardew Valley, SMAPI, and mods. The optional **XLGIOS Mod Manager** adds a **MODS** button to the title screen so you can manage mods directly on your iPhone or iPad. Both interfaces support English and Simplified Chinese.
 
-在 Windows、macOS 或 Linux 上选择自己的《星露谷物语》PC 版、SMAPI 和 Mod，生成一份供个人签名安装的 iOS IPA。内置的 **XLGIOS Mod Manager** 在游戏标题画面提供 `MODS` 入口，用于在 iPhone 或 iPad 上管理 Mod。电脑和手机界面支持简体中文与 English。
+[Download the latest release](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · [Chinese user guide](GUIDE.md) · [License](LICENSE) · [Upstream iOS runtime](https://github.com/DeadAKJ/SDViosport)
 
-[下载最新版](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases/latest) · 手机插件 1.2.0 · [使用说明](GUIDE.md) · [MITNC-1.1](LICENSE) · [上游 iOS 运行时](https://github.com/DeadAKJ/SDViosport)
+**Bring your own game and mods.** The repository and release packages exclude the game, IPA files, SMAPI binaries, player mods, and the compiled in-game manager. Your game files and build outputs stay on your computer.
 
-> 本工具基于预编译的 SDViosport 运行时组装 IPA，手机管理器作为 SMAPI 插件加载。它不修改 App Store 应用。Windows 已实测打包，Linux 两种架构在虚拟机内通过启动和本地 Web 接口自检。macOS 只完成交叉构建和包结构检查。尚未验证 Mac 设备启动、N 网真实账号授权或签名后的 iPhone / iPad 运行效果。
+The packer uses [SDViosport](https://github.com/DeadAKJ/SDViosport) to run the PC game on iOS. It leaves the App Store installation untouched. Windows has been tested through IPA creation. The local web service passed self-tests on both x64 and ARM64 versions of macOS and Linux. The macOS graphical launcher, live Nexus account authorization, and gameplay on a signed iPhone or iPad build still need verification.
 
-## 选择桌面发行包
+## Download and launch
 
-从 [Releases](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases) 选择与系统及处理器匹配的文件，完整解压并保留附带文件。启动桌面工具无需安装 Python、Go 或 .NET。
+Pick the archive for your computer from [Releases](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/releases). Each filename starts with `StardewValley-iOS-Mod-Packer-vX.Y.Z-`. Extract the entire archive and keep its files together.
 
-| 系统 | 文件名 | 启动 |
+| Computer | Filename ending | How to start |
 | --- | --- | --- |
-| Windows x64 | `StardewValley-iOS-Mod-Packer-vX.Y.Z-windows-x64.zip` | 双击 `StardewValley-iOS-Mod-Packer.exe` |
-| Mac，Apple 芯片 | `StardewValley-iOS-Mod-Packer-vX.Y.Z-macos-arm64.zip` | 解压后打开 `StardewValley-iOS-Mod-Packer.app` |
-| Mac，Intel | `StardewValley-iOS-Mod-Packer-vX.Y.Z-macos-x64.zip` | 解压后打开 `StardewValley-iOS-Mod-Packer.app` |
-| Linux x86_64 | `StardewValley-iOS-Mod-Packer-vX.Y.Z-linux-x64.tar.gz` | 解压并在目录内运行 `./StardewValley-iOS-Mod-Packer` |
-| Linux ARM64 | `StardewValley-iOS-Mod-Packer-vX.Y.Z-linux-arm64.tar.gz` | 解压并在目录内运行 `./StardewValley-iOS-Mod-Packer` |
+| Windows x64 | `windows-x64.zip` | Double-click `StardewValley-iOS-Mod-Packer.exe` in a writable folder. |
+| Mac with Apple silicon | `macos-arm64.zip` | Open `StardewValley-iOS-Mod-Packer.app`. |
+| Mac with Intel processor | `macos-x64.zip` | Open `StardewValley-iOS-Mod-Packer.app`. |
+| Linux x86_64 | `linux-x64.tar.gz` | Run `./StardewValley-iOS-Mod-Packer` in the extracted folder. |
+| Linux ARM64 | `linux-arm64.tar.gz` | Run `./StardewValley-iOS-Mod-Packer` in the extracted folder. |
 
-macOS 目标版本为 11 及以上。应用使用本地 ad-hoc 签名，无 Apple Developer ID 签名和公证，系统可能阻止打开。Linux 包面向使用 glibc 的现代桌面发行版，保留 `lib` 目录及执行权限。可运行 `./StardewValley-iOS-Mod-Packer --self-test` 检查资源和本地服务。
+The desktop tool includes its runtime. You can launch it and build a basic IPA without installing Python, Go, or .NET.
 
-### 数据位置
+- **macOS** targets macOS 11 or later. The app has an ad hoc signature and has not been signed with an Apple Developer ID or notarized. macOS may block it from opening.
+- **Linux** targets desktop distributions that use glibc. Keep the `lib` directory and preserve executable permissions. Run `./StardewValley-iOS-Mod-Packer --self-test` to check bundled resources and the local service.
 
-| 平台 | 数据目录 |
+## Build your first IPA
+
+1. Install the PC game and [SMAPI](https://smapi.io/). The tested setup used Stardew Valley 1.6.15, SMAPI 4.5.2, and Content Patcher 2.9.1. The in-game manager requires SMAPI 4.5.0 or later.
+2. Launch the packer and open the [local web interface](http://127.0.0.1:17816/). Refresh any tab left open from a previous version. Select **EN** in the top bar to switch to English.
+3. Check the game version and folder. If detection fails, select **Change folder** and enter the directory containing `Stardew Valley.dll`. On macOS, you can select the game bundle or its `Contents/MacOS` directory.
+4. Select installed mods, import files or folders, or paste a Nexus Mods link. The packer selects required dependencies available in your library and flags missing or duplicate versions. For a first test, start with Content Patcher alone.
+5. To manage mods on the device, install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) and select **In-game mod manager**. The packer compiles it locally using the project's source and your game references. Leave it unchecked for a basic IPA without the mobile manager or its `nxm://` handler.
+6. Click **Build IPA**. The first build downloads the [SDViosport runtime](https://github.com/DeadAKJ/SDViosport/releases/tag/latest) and verifies its SHA-256 digest. You can also place the verified runtime at `runtime/StardewValley-iOS.ipa` under the data directory before building.
+7. Open **Output folder** to find the `*-unsigned.ipa` file and its JSON report. Sign and install the IPA with your preferred tool, such as [Sideloadly](https://sideloadly.io/). The packer itself needs no Apple ID or signing certificate.
+
+Back up important saves and use a new save for testing. If you included the manager, look for **MODS** in the upper-left corner of the title screen after SMAPI loads.
+
+## Where your files go
+
+| Platform | Data directory |
 | --- | --- |
-| Windows | `StardewValley-iOS-Mod-Packer.exe` 所在的可写目录 |
+| Windows | The folder containing `StardewValley-iOS-Mod-Packer.exe` |
 | macOS | `~/Library/Application Support/XLGIOS` |
-| Linux | `$XDG_DATA_HOME/XLGIOS`，默认 `~/.local/share/XLGIOS` |
+| Linux | `$XDG_DATA_HOME/XLGIOS`, usually `~/.local/share/XLGIOS` |
 
-这里自动创建 `output` 和 `mod_library`。配置保存在 `settings.json`。游戏资源、存档以及 Mod 内部的路径保持原样。用户自行迁移旧版时，可以在关闭程序后将旧输出、Mod 库和设置分别移入上述位置，不要覆盖已有文件。
+The packer creates `output` and `mod_library` here and saves preferences in `settings.json`. It preserves the original paths inside mods and leaves game assets and saves in place. To migrate from an older release, close the app first and copy your old outputs, library, and settings into this directory. Back up any files that would be overwritten.
 
-## 快速开始
+## Nexus Mods
 
-1. 准备自己安装的 PC 版游戏和 [SMAPI](https://smapi.io/)。本次测试用游戏 1.6.15、SMAPI 4.5.2 与 Content Patcher 2.9.1。管理器最低要求 SMAPI 4.5.0。
-2. 按上表启动程序，打开 [本机 WebUI](http://127.0.0.1:17816/)。旧网页升级后请先刷新。若未自动识别，请选择含 `Stardew Valley.dll` 的游戏目录。macOS 支持选择游戏包或其中的 `Contents/MacOS`。
-3. 确认游戏目录。可以勾选电脑已装的 Mod、导入本地文件，或粘贴 Nexus Mods 链接。电脑端按清单补齐库中已有的必要前置，检测缺失和重复版本。首次建议仅选 Content Patcher。
-4. 点击 **生成 IPA**，在「output」找到 `*-unsigned.ipa` 及同名 JSON 报告。请自行签名安装，例如使用 [Sideloadly](https://sideloadly.io/)。工坊不需要 Apple ID 或签名证书。
-5. 建议先备份重要存档并用新存档测试。等待游戏载入标题画面，查看左上方的 **MODS** 按钮。
+### Sign in
 
-## 普通账号如何从网页安装
+Select **Sign in to Nexus** on the desktop or **Account** in the mobile manager. Get a [personal API key from Nexus Mods](https://www.nexusmods.com/users/myaccount?tab=api) and paste it into the app. The packer validates it through the official `/v1/users/validate.json` endpoint. Never enter your account password in the packer.
 
-1. 在工坊或手机管理器中登录 N 网。浏览器和工坊需要使用同一个账号。
-2. 粘贴星露谷的 HTTPS 页面链接，点「解析链接」并选择具体文件。电脑点「官网授权并安装」，手机点「官网授权」。工坊会拼出 N 网指定文件的[管理器下载页面](https://github.com/Nexus-Mods/NexusMods.App/blob/main/src/NexusMods.Abstractions.Telemetry/NexusModsURLBuilder.cs)。
-3. 在官网按提示点 **Mod Manager Download** 或 **Slow Download**，再允许浏览器打开工坊或游戏。普通账号的临时参数 `key` 和 `expires` 来自 N 网，[无法从普通网页地址自行生成](https://github.com/Nexus-Mods/node-nexus-api/blob/master/docs/classes/_nexus_.nexus.md#getdownloadurls)。请勿分享带参数的链接。
-4. 工坊只会自动安装刚才明确选择且匹配的文件。直接从浏览器收到的其他链接会先要求确认。电脑端自动加入打包清单，点「另装到电脑版游戏」才会写入电脑版 Mods 目录。手机端将 ZIP 装到游戏目录，完全关闭游戏再打开即可加载。
+Sign in separately on each device. The key stays in memory and is cleared when you refresh the web page or quit the game. It is excluded from the settings file, IPA, and Git repository.
 
-**Windows** 进入「设置」检查 `nxm://` 是否已开启。如果移动过 EXE 请重新关联。设置只修改当前用户的协议关联。Windows 的同一协议只能有一个默认程序，若已有 Vortex 或其他管理器，工坊不会强制覆盖。此处理器只接受星露谷下载链接。关闭接收会取消工坊自己的注册。
+### Install with a standard account
 
-**iPhone / iPad** 自动唤起需要签名安装 1.2 的完整 IPA。新版包含 `CFBundleURLTypes` 和 `XLGIOSLinks.framework`，只替换插件 ZIP 无法添加系统协议。请使用能签名嵌套 Framework 的工具。收到链接后在标题画面处理，已进入存档时请先安全返回标题画面。旧版升级请同时检查下方的插件更新方法。
+1. Use the same Nexus account in your browser and the packer or in-game manager.
+2. Paste a [Stardew Valley mod page](https://www.nexusmods.com/stardewvalley/mods/1915) or a link containing `file_id`. Select **Resolve**, then choose the file you want.
+3. Select **Authorize & install** on desktop or **Authorize** on mobile. This opens the [Nexus manager download page](https://github.com/Nexus-Mods/NexusMods.App/blob/main/src/NexusMods.Abstractions.Telemetry/NexusModsURLBuilder.cs) for that file.
+4. On Nexus, choose **Mod Manager Download** or **Slow Download** as prompted. Allow the browser to open the packer or game. Only the file you just selected can install automatically. Other incoming links require confirmation.
 
-如果浏览器未发起跳转、账号不符、授权过期或作者未提供管理器下载，可以重新走官网流程，或手动下载 ZIP 并导入。获得授权的 NXM 链接仍可直接粘贴。不要把地址中的 https 替换成 nxm。
+On desktop, the mod joins your IPA build list. Select **Also install on PC** only if you want to copy it to the PC game's Mods folder. On iOS, return to the title screen to process the download, then fully quit and reopen the game.
 
-## 手机上管理 Mod
+You can also paste a valid `nxm://stardewvalley/mods/…/files/…` link. [Nexus issues the temporary authorization](https://github.com/Nexus-Mods/node-nexus-api/blob/master/docs/classes/_nexus_.nexus.md#getdownloadurls) for standard accounts. Changing `https` to `nxm` cannot generate the required `key` and `expires` values. Keep authorized links private. If authorization expires, the browser fails to open the app, or the author offers no manager download, retry on Nexus or import a manually downloaded ZIP.
 
-| 位置 | 操作 |
+### Link handling by platform
+
+- **Windows** — Enable `nxm://` in **Settings**. Register it again after moving the EXE. The packer changes only the current user's association and leaves another manager's registration intact. Disabling it removes the packer's own registration.
+- **Linux** — The desktop environment needs `xdg-open` and `xdg-mime`. Enabling the handler registers `app.xlgios.desktop` in your user applications directory.
+- **macOS** — The app bundle declares the `nxm` scheme. macOS manages the default handler.
+- **iPhone and iPad** — Build and sign a full IPA with the manager enabled. Use a signing tool that supports nested frameworks. The IPA includes `CFBundleURLTypes` and `XLGIOSLinks.framework`. Updating the plugin ZIP alone cannot register the scheme.
+
+**Optional desktop SSO.** The [official SSO integration](https://github.com/Nexus-Mods/sso-integration-demo) requires a project-specific application slug from Nexus Mods. Set `XLGIOS_NEXUS_SLUG` before starting the desktop tool to enable browser authorization. This project has no registered slug and uses personal API keys by default. Review the [Nexus Mods API policy](https://help.nexusmods.com/article/114-api-terms-of-use) before distributing an integration.
+
+## Manage mods on iPhone or iPad
+
+Open **MODS** on the title screen. **Fully quit and reopen the game after making changes.** The manager does not modify loaded mods while you are playing on a farm.
+
+| Screen | What you can do |
 | --- | --- |
-| 我的模组 | 查看名称、版本、ID、缺少的必要前置。启用、停用、移除或从「移除记录」恢复。恢复后需手动启用。 |
-| 添加模组 | 从系统「文件」选一个完整 ZIP，或粘贴 N 网链接，解析文件列表并选择安装。只安装信任的 Mod，插件可执行代码。 |
-| N 网账号 | 在官网取得个人 API Key，返回游戏验证，查看账号名和会员状态，或退出登录。 |
-| 中文 / EN | 默认跟随设备语言，手动选择保存在手机端 `XLGIOS/language.txt`。电脑端通过顶栏切换，选择保存在浏览器本地。 |
+| **My mods** | View names, versions, IDs, and missing dependencies. Enable, disable, or remove mods. Restore removed mods from **Backups**, then enable them manually. |
+| **Add mods** | Import a ZIP from Files or resolve a Nexus link and select a download. Install only mods you trust, since they can execute code. |
+| **Account** | Sign in with a personal API key, check your username and membership, or sign out. |
+| **中文 / EN** | Switch languages. The manager initially follows the device language and saves your selection in `XLGIOS/language.txt`. The desktop interface remembers its language in the browser. |
 
-**改动在完全退出并重新打开游戏后生效。** 管理器不在已进入农场时修改加载中的 Mod。移除会把原目录移到 `XLGIOS/Backup`，停用会移到 `XLGIOS/Disabled`。核心管理器和触控组件受到保护。更新某个 Mod 前先备份其配置，移除旧版后再装新版。若要移除前置，应先停用依赖它的 Mod。
+Disabled mods move to `XLGIOS/Disabled`. Removed mods move to `XLGIOS/Backup`. The manager and touch controls are protected. Back up a mod's configuration before removing it to install an update. Disable dependent mods before removing a dependency.
 
-- 手机只导入 ZIP，每个文件最多 512 MiB，展开后最多 1.5 GiB、3 万项。支持包含多个独立 Mod 的 ZIP。手机端显示缺少的前置，需要自行补齐。电脑端还支持目录、7Z 和 RAR，后两种依赖 7-Zip。
-- [SDViosport 首次运行逻辑](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297)只会在手机的 Mods 目录为空时复制内置 Mod。旧用户请先备份存档和 Mods，更新 IPA 后完全退出游戏，解压工坊在本地生成的 Mods.zip，把整个 `XLGIOS.Manager` 文件夹更新到「文件 → 我的 iPhone / iPad → Stardew Valley → Mods」。正确路径为 `Mods/XLGIOS.Manager/manifest.json`。
-- 若没有看到 MODS，先检查 `ErrorLogs/SMAPI-latest.txt` 和 `ErrorLogs/engine-latest.log`。管理器依赖 SMAPI 成功启动。发生启动崩溃时请在「文件」中把新装的 Mod 移出 Mods 再排查。不要在缺少必要扩展时覆盖保存原存档。
+Mobile imports support ZIP files up to 512 MiB, with a maximum of 1.5 GiB unpacked and 30,000 entries. One ZIP can contain several mods. Install missing dependencies separately on the device. Desktop imports also support folders, 7Z, and RAR. For 7Z and RAR, install 7-Zip. Linux and macOS can use `7zz` or `7z` on PATH.
 
-## 登录 Nexus Mods
+### Upgrades and troubleshooting
 
-- WebUI 选「登录 N 网」，手机选「N 网账号」。通过[N 网官网](https://www.nexusmods.com/users/myaccount?tab=api)获取个人 API Key，输入后调用官方 `/v1/users/validate.json` 核验。两端独立登录，不接受账号密码。密钥不写入工坊设置、IPA 或 Git。刷新网页或结束游戏进程后需重新登录。
-- 支持 [普通 Mod 页面](https://www.nexusmods.com/stardewvalley/mods/1915)、带 `file_id` 的文件链接，以及同账号有效的 `nxm://stardewvalley/mods/…/files/…` 授权链接。直下受[账户和文件权限](https://github.com/Nexus-Mods/node-nexus-api/blob/master/docs/classes/_nexus_.nexus.md#getdownloadurls)限制。没有直下权限时，请在官网下载 ZIP 后导入。
-- **可选网页 SSO**。只有 WebUI 支持。按 [Nexus Mods 官方 SSO 说明](https://github.com/Nexus-Mods/sso-integration-demo)取得本项目的应用标识后，在启动程序的进程环境中设置 `XLGIOS_NEXUS_SLUG`。程序会显示官方授权入口。未配置时使用个人 API Key 登录。项目未注册标识，也未借用其他应用的标识。公开发布前应核对[N 网 API 使用政策](https://help.nexusmods.com/article/114-api-terms-of-use)。
+[SDViosport copies bundled mods on first launch](https://github.com/DeadAKJ/SDViosport/blob/81a2fba392ca9e6e8c7279af43bb96cecba235db/src/SDViOS/Loader/GameHost.cs#L282-L297) only when the device's Mods folder is empty. To upgrade an existing installation, back up your saves and mods, update the IPA, and fully quit the game. Export **Mods.zip** from the desktop tool with the manager selected. Extract it and copy the entire `XLGIOS.Manager` folder to **Files → On My iPhone or iPad → Stardew Valley → Mods**. Check that the manifest is at `Mods/XLGIOS.Manager/manifest.json`.
 
-**Linux** 需要桌面环境提供 `xdg-open` 和 `xdg-mime`。设置中开启协议后会在当前用户的应用目录注册 `app.xlgios.desktop`。**macOS** 通过应用包声明 `nxm`，由系统管理默认程序。如果已有其他管理器接收链接，可以手动粘贴授权链接。三端都可通过文件夹和 ZIP 导入。7Z / RAR 另外需要 7-Zip，Linux 或 Mac 支持 PATH 中的 `7zz` 和 `7z`。
+If **MODS** is missing, check `ErrorLogs/SMAPI-latest.txt` and `ErrorLogs/engine-latest.log`. The manager requires SMAPI to start successfully. If the game crashes at launch, move recently added mods out of Mods using Files. Avoid saving over an existing farm while required expansions are missing.
 
-## 标签发布
+## Publish a release
 
-维护者推送 `vX.Y.Z` 格式的正式版本标签时，[GitHub Actions](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/actions/workflows/release.yml) 会完成以下步骤。
-
-1. 审核源文件列表，运行 Python 与 C# 测试。
-2. 用 Windows 构建机并行运行三个平台的构建任务。Windows 使用 PyInstaller，macOS 使用 Zig 和本地签名，Linux 使用 Go。两个 Unix 平台各生成 x64 和 ARM64 版本。
-3. 检查包内路径、处理器架构和校验值，在 Linux 与 macOS 对应架构运行服务自检。Windows 在构建时自检。
-4. 五个制品都通过后，创建同名公开 Release，仅发布五个桌面包和 SHA256SUMS.txt。普通分支提交不会发版。在分支上手动触发工作流只做验证。
-
-例如在 main 上提交更新后，使用一个尚未占用的版本号。
+After committing your changes to `main`, push an unused tag in the form `vX.Y.Z`. Replace `v1.3.3` in both commands with your chosen version.
 
 ~~~sh
-git tag -a v1.3.2 -m "Release v1.3.2"
-git push origin v1.3.2
+git tag -a v1.3.3 -m "Release v1.3.3"
+git push origin v1.3.3
 ~~~
 
-## 从源码构建
+[GitHub Actions](https://github.com/AquaOH/StardewValley-iOS-Mod-Packer/actions/workflows/release.yml) checks the source inventory, runs Python and C# tests, and builds all three platforms in parallel on Windows runners. Windows uses PyInstaller, macOS uses Zig and ad hoc signing, and Linux uses Go. The workflow checks archive contents, architectures, and hashes, then runs service self-tests on both Linux and macOS architectures. Windows runs its self-test during the build.
 
-Windows x64 使用 PowerShell 7、Python 3.13 和 Go 1.25。公开发行包的构建不需要游戏、SMAPI 或个人账号，依赖版本见 `src/requirements.txt` 和 `desktop/dependencies.json`。Mac 打包所需的 rcodesign 会按固定校验值获取。
+Once all five packages pass, the workflow publishes them and `SHA256SUMS.txt` in a public release. Branch pushes do not publish a release. Manual runs on a branch are for verification only.
+
+## Build from source
+
+Use PowerShell 7, Python 3.13, and Go 1.25 on Windows x64. Public builds require no game installation, SMAPI files, or personal accounts. Dependencies are pinned in `src/requirements.txt` and `desktop/dependencies.json`. The build downloads rcodesign for Mac packaging and verifies its checksum.
 
 ~~~powershell
 python -m venv .venv
 $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
 & $python -m pip install -r src/requirements.txt
 & $python -m unittest discover -s src -p 'test_*.py'
-$env:RELEASE_TAG = 'v1.3.1'
+$env:RELEASE_TAG = 'v1.3.3'
 & $python src/release.py all
 ~~~
 
-可将 `all` 替换为 `windows`、`linux` 或 `macos`。产物在 `dist`。开发时要从源码直接启动完整服务，可在自己的电脑准备 .NET 8 SDK、游戏和 SMAPI，依次运行 `src/prepare_runtime.py`、`src/build_mobile.py` 和 `src/server.py`。构建机只编译桌面工具和项目的 URL 入口，所有需要游戏的步骤都留在用户本机。
+Replace `all` with `windows`, `linux`, or `macos` to build one platform. Packages are written to `dist`.
 
-## 许可与来源
+To run the full service from source, install the .NET 8 SDK, the game, and SMAPI on your computer. Run `src/prepare_runtime.py`, `src/build_mobile.py`, and `src/server.py` in that order with the virtual environment's Python interpreter. All steps that require the game run locally.
 
+## License and credits
 
-本项目原创代码和文档使用 [MITNC-1.1 · MIT + No Capture](LICENSE)，标识为 `LicenseRef-MITNC-1.1`，采用[上游 v1.1 模板](https://github.com/the-shop/mitnc/tree/v1.1)。这是一份附带限制的源码可用许可。SDViosport、SMAPI、游戏、第三方库和各 Mod 保留各自的许可及权利。包含游戏本体的 IPA 仅供个人使用，请勿上传或分发。
+The original code and documentation use the [MITNC-1.1 · MIT + No Capture license](LICENSE), identifier `LicenseRef-MITNC-1.1`, based on the [upstream v1.1 template](https://github.com/the-shop/mitnc/tree/v1.1). This is a source-available license with restrictions. SDViosport, SMAPI, Stardew Valley, third-party libraries, and individual mods retain their respective licenses and rights.
+
+Keep IPAs containing the game for personal use. Do not upload or redistribute them.

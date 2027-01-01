@@ -93,7 +93,7 @@ def pack_one(name,signer,rebuild=True):
         shutil.copyfile(exe,binpath)
         public_build.stage(res/'src')
         runtime(res,name)
-        for doc in ['README.md','GUIDE.md','LICENSE']:
+        for doc in public_build.DOCS:
             shutil.copyfile(ROOT/doc,folder/doc)
         if mac:
             app_icon(res/'AppIcon.icns')
