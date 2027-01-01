@@ -155,5 +155,6 @@ $env:RELEASE_TAG = 'v1.4.2'
 
 ## 许可与来源
 
+本项目的原创代码和文档采用 [MIT 许可证](LICENSE)，SPDX 标识符为 `MIT`。SDViosport、SMAPI、《星露谷物语》、第三方库及各 Mod 仍适用各自的许可和权利声明。
 
-本项目原创代码和文档使用 [MITNC-1.1 · MIT + No Capture](LICENSE)，标识为 `LicenseRef-MITNC-1.1`，采用[上游 v1.1 模板](https://github.com/the-shop/mitnc/tree/v1.1)。这是一份附带限制的源码可用许可。SDViosport、SMAPI、游戏、第三方库和各 Mod 保留各自的许可及权利。包含游戏本体的 IPA 仅供个人使用，请勿上传或分发。
+包含游戏本体的 IPA 仅供个人使用，请勿上传或分发。

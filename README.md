@@ -172,6 +172,6 @@ To run the full service from source, install the .NET 8 SDK, the game, and SMAPI
 
 ## License and credits
 
-The original code and documentation use the [MITNC-1.1 · MIT + No Capture license](LICENSE), identifier `LicenseRef-MITNC-1.1`, based on the [upstream v1.1 template](https://github.com/the-shop/mitnc/tree/v1.1). This is a source-available license with restrictions. SDViosport, SMAPI, Stardew Valley, third-party libraries, and individual mods retain their respective licenses and rights.
+The original code and documentation are licensed under the [MIT License](LICENSE) (SPDX identifier `MIT`). SDViosport, SMAPI, Stardew Valley, third-party libraries and individual mods retain their respective licenses and rights.
 
 Keep IPAs containing the game for personal use. Do not upload or redistribute them.
