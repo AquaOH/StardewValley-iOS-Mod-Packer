@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="bridge/**/*.cs" />
     <Reference Include="Mono.Cecil" HintPath="Mono.Cecil.dll" />
   </ItemGroup>
 </Project>

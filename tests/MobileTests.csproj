@@ -6,6 +6,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../mobile/LanCodec.cs" Link="LanCodec.cs" />
     <Compile Include="../mobile/Library.cs" Link="Library.cs" />
     <Compile Include="../mobile/ModConfig.cs" Link="ModConfig.cs" />
     <Compile Include="../mobile/Nexus.cs" Link="Nexus.cs" />

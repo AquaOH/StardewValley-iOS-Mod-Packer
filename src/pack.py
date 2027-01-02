@@ -104,8 +104,12 @@ def build(game,host,out,mods,config,progress,mods_only=False,manager=True,phone_
         if not mods_only:
             from local_setup import port_smapi
             progress(4,'适配 iOS 资源目录与 SMAPI 日志')
-            smapi=port_smapi(game,host,Path(tmp))
-            files=[(name,smapi if name=='StardewModdingAPI.dll' else path) for name,path in files]
+            smapi=port_smapi(game,host,Path(tmp),mods)
+            files.append(('XlgBridge.dll',smapi.with_name('XlgBridge.dll')))
+            ports={'StardewModdingAPI.dll':smapi}
+            lan_game=smapi.with_name('Stardew Valley.dll')
+            if lan_game.is_file():ports[lan_game.name]=lan_game
+            files=[(name,ports.get(name,path)) for name,path in files]
         seen=set()
         with zipfile.ZipFile(dest,'x',compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
             if not mods_only:
@@ -113,6 +117,8 @@ def build(game,host,out,mods,config,progress,mods_only=False,manager=True,phone_
                 with zipfile.ZipFile(host) as base:
                     for entry in base.infolist():
                         data=base.read(entry)
+                        if entry.filename==TOUCH_ROOT+'SDViOSTouchControlsMod.dll' and lan_game.is_file():
+                            data=smapi.with_name('SDViOSTouchControlsMod.dll').read_bytes()
                         if phone_links and entry.filename==APP+'Info.plist':data=with_protocol(data)
                         if phone_links and entry.filename==APP+'SDViOS':
                             data=native_bytes('SDViOS')

@@ -37,6 +37,10 @@ def run(testdir, url, build, screenshots, full=True):
         expect(el('#phoneLinks')).to_be_enabled()
         expect(el('.row').first).not_to_contain_text('代码 Mod')
         snap('english')
+        el('#compatCheck').click()
+        expect(el('#compatRows section').first).to_be_visible(timeout=30000)
+        expect(el('#compat h2')).to_contain_text('Harmony compatibility')
+        el('#compat .close').click()
         el('#keyBtn').click()
         expect(el('#login')).to_contain_text('Verify and sign in')
         snap('account')
@@ -92,7 +96,8 @@ def run(testdir, url, build, screenshots, full=True):
                     assert all(pack.APP+n in z.namelist() for n in mods.CORE)
                     port=z.read(pack.APP+'StardewModdingAPI.dll')
                     assert hashlib.sha256(port).hexdigest()==report['smapiPortSHA256']
-                    assert b'get_BundleDir' in port
+                    assert b'get_BundleDir' in port and b'XlgBridge' in port
+                    assert b'Dispatch' in z.read(pack.APP+'XlgBridge.dll')
             snap('success')
         if not full:
             assert not failures,failures

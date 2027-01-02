@@ -60,7 +60,7 @@ function choose(k,enable){
 function lock(){
   $('includeManager').disabled=busy||running;
   $('phoneLinks').disabled=busy||running||!$('includeManager').checked;
-  for(const id of ['browse','browseFolder','lookup','reload','clear','config','save','quit'])
+  for(const id of ['compatCheck','browse','browseFolder','lookup','reload','clear','config','save','quit'])
     $(id).disabled=running||busy;
   $('build').disabled=running||busy||errors.length>0||!state;
   $('modsZip').disabled=$('build').disabled;
@@ -222,3 +222,26 @@ $('quit').onclick=async()=>{
 const heart=setInterval(()=>api('ping').catch(()=>clearInterval(heart)),60000);
 window.addEventListener('unhandledrejection',e=>tell(e.reason.message||'操作失败，请刷新页面。'));
 api('state').then(data=>load(data,true)).catch(e=>note('problems',e.message,true));
+
+$('compatCheck').onclick=()=>task(async()=>{
+  const rows=$('compatRows');
+  rows.textContent='正在分析本地程序集…';
+  $('compat').showModal();
+  try {
+    const report=await api('compatibility');
+    const items=state.mods.slice().sort((a,b)=>(report[b.key]?.refs||0)-(report[a.key]?.refs||0));
+    rows.innerHTML=items.map(m=>{
+      const r=report[m.key];
+      const issue=!r||r.errors||r.reverse||r.transpilers||r.dynamic||r.excluded;
+      const label=!m.entry?'内容包，需核对前置':!r||r.errors?'无法完整分析':!r.refs?'未发现直接引用':
+        issue?'存在未支持项':!r.candidates?'未定位游戏方法':'待真机验证';
+      const head='<div class="compatTitle"><b>'+esc(m.name)+'</b><span class="'+(issue?'warn':'')+'">'+label+'</span></div>';
+      if(!r?.refs)return '<section>'+head+'</section>';
+      const counts=[['候选方法',r.candidates],['手动注册点',r.manual],['特性类',r.classes],['Transpiler',r.transpilers],
+        ['ReversePatch',r.reverse],['动态选择',r.dynamic],['排除方法',r.excluded]];
+      return '<section>'+head+'<div class="compatCounts">'+counts.filter(([,v],i)=>v||!i)
+        .map(([k,v])=>'<span><span>'+k+'</span> '+Number(v)+'</span>').join('')+'</div>'+
+        (r.targets.length?'<details><summary>候选方法</summary><code>'+r.targets.map(esc).join('<br>')+'</code></details>':'')+'</section>';
+    }).join('')||'<p>未找到 Mod</p>';
+  }catch(e){rows.textContent=e.message}
+});

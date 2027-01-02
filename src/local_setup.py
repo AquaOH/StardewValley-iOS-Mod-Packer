@@ -4,9 +4,9 @@ import os,shutil,subprocess,tempfile,zipfile
 import build_mobile,ios_links,pack,prepare_runtime,product
 from mods import Problem
 
-SOURCE_FILES=('Library.cs','ModConfig.cs','ConfigView.cs','ImportView.cs','ModEntry.cs','MobileControls.cs','PadInput.cs','MobileToolbar.cs',
+SOURCE_FILES=('HookStatus.cs','LanCodec.cs','LanCompression.cs','LanFields.cs','Library.cs','ModConfig.cs','ConfigView.cs','ImportView.cs','ModEntry.cs','MobileControls.cs','PadInput.cs','MobileToolbar.cs',
               'TouchMap.cs','Shortcuts.cs','ShortcutView.cs','SkipScene.cs','Nexus.cs','Receive.cs','Manager.csproj')
-PORT_FILES=('Port.cs','Port.csproj')
+PORT_FILES=('Port.cs','LanPort.cs','Port.csproj','Weave.cs','Dispatch.cs','XlgBridge.csproj')
 BRIDGE=('XLGIOSLinks','Info.plist')
 
 def configure(home):
@@ -66,7 +66,7 @@ def prepare(game,host,manager,phone_links=False):
 def manager_installed():
     return all((pack.MANAGER_DIR/n).is_file() for n in ('XLGIOS.Manager.dll','manifest.json'))
 
-def port_smapi(game,host,workspace):
+def port_smapi(game,host,workspace,mods=(),scan=False):
     dotnet=dotnet_path()
     if not dotnet:raise Problem('请先安装 .NET 8 SDK，用于在本机适配 SMAPI 和编译手机管理器。')
     source=product.PAYLOAD if product.DISTRIBUTED else product.SOURCE.parent/'port'
@@ -75,16 +75,35 @@ def port_smapi(game,host,workspace):
     dest=work/'StardewModdingAPI.dll'
     cecil=game/'smapi-internal/Mono.Cecil.dll'
     if pack.linked(cecil) or not cecil.is_file():raise Problem('缺少本体文件：smapi-internal/Mono.Cecil.dll')
-    for name in PORT_FILES:shutil.copyfile(source/name,work/name)
+    import json
+    inputs=[]
+    for m in mods:
+        files=[str(f.resolve()) for f in pack.iter_files(m.path,mod=True)
+               if f.suffix.lower()=='.dll' and f.name.lower()!='0harmony.dll'] if m.entry else []
+        inputs.append(dict(key=m.key,files=files))
+    (work/'inputs.json').write_text(json.dumps(inputs),encoding='utf8')
+    bridge=work/'bridge'
+    for name in PORT_FILES:
+        if name in ('Dispatch.cs','XlgBridge.csproj'):continue
+        shutil.copyfile(source/name,work/name)
     shutil.copyfile(cecil,work/cecil.name)
-    with zipfile.ZipFile(host) as archive:
-        for name in ('SDViOS.dll','MonoGame.Framework.dll'):
-            (work/name).write_bytes(archive.read(pack.APP+name))
+    if not scan:
+        bridge.mkdir()
+        for name in ('Dispatch.cs','XlgBridge.csproj'):shutil.copyfile(source/name,bridge/name)
+        with zipfile.ZipFile(host) as archive:
+            (work/"TouchInput.dll").write_bytes(archive.read(pack.TOUCH_ROOT+"SDViOSTouchControlsMod.dll"))
+            for name in ('SDViOS.dll','MonoGame.Framework.dll','0Harmony.dll'):
+                (work/name).write_bytes(archive.read(pack.APP+name))
     options=dict(cwd=work,capture_output=True,timeout=180,check=True,
                  creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     try:
         subprocess.run([dotnet,'build','Port.csproj','-c','Release','--nologo',
                         '-p:NuGetAudit=false','-p:RestoreIgnoreFailedSources=true'],**options)
+        if scan:
+            subprocess.run([dotnet,'bin/Release/net8.0/Port.dll','--scan',str((game/'Stardew Valley.dll').resolve()),str(work)],**options)
+            return json.loads((work/'report.json').read_text('utf8'))
+        subprocess.run([dotnet,'build','bridge/XlgBridge.csproj','-c','Release','--nologo','-p:NuGetAudit=false'],**options)
+        shutil.copyfile(bridge/'bin/Release/net8.0/XlgBridge.dll',work/'XlgBridge.dll')
         subprocess.run([dotnet,'bin/Release/net8.0/Port.dll',str((game/'StardewModdingAPI.dll').resolve()),
                         'SDViOS.dll',str(dest)],**options)
     except (subprocess.SubprocessError,OSError) as e:

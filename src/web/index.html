@@ -36,7 +36,7 @@
       </section>
       <section class="box lib">
         <div class="line"><h2>Mod 库 <small class="count" id="total">0</small></h2><div class="actions">
-        <button id="showLibrary" class="flat" title="打开已导入的 Mod 目录" aria-label="打开导入目录"><i data-i="folder"></i></button><button id="reload" class="flat" title="重新扫描" aria-label="重新扫描"><i data-i="refresh"></i></button></div></div>
+        <button class="flat" id="compatCheck">兼容性检测</button><button id="showLibrary" class="flat" title="打开已导入的 Mod 目录" aria-label="打开导入目录"><i data-i="folder"></i></button><button id="reload" class="flat" title="重新扫描" aria-label="重新扫描"><i data-i="refresh"></i></button></div></div>
         <div class="line filters"><div class="tabs"><button data-tab="all" class="active">全部</button><button data-tab="import">已导入</button><button data-tab="selected">已选</button></div>
           <div class="input search"><i data-i="search"></i><input type="search" id="search" placeholder="搜索名称、作者或 ID" aria-label="搜索 Mod"></div>
         </div>
@@ -93,6 +93,11 @@
     <div class="actions end"><button class="close">取消</button><button id="login" class="dark">验证并登录</button></div>
   </div>
 </dialog>
+<dialog id="compat">
+  <div class="line"><h2>Harmony 兼容性检测</h2><button class="flat close" aria-label="关闭"><i data-i="x"></i></button></div>
+  <p>仅分析本地文件，不运行 Mod。候选方法包含重载，数量不代表已生效的补丁。请在手机 MODS → 兼容性查看运行结果。</p>
+  <div id="compatRows" aria-live="polite"></div>
+</dialog>
 <dialog id="help">
   <div class="line"><h2>从选 Mod 到首次启动</h2><button class="flat close" aria-label="关闭"><i data-i="x"></i></button></div>
   <h3>1　准备游戏</h3><p>使用自己的 PC 版星露谷 1.6.15 和 SMAPI。程序复用第三方 SDViosport 的 iOS 运行时，不修改 App Store 版，也不会将本体或存档上传。</p>
@@ -100,7 +105,7 @@
   <p>普通账号选好文件后点「官网授权并安装」，在 N 网点 Slow Download 并允许打开工坊。也可从官网的 Mod Manager Download 进入。临时授权由官网生成，不能用地址替换生成。</p>
   <h3>3　签名并安装</h3><p>点击「生成 IPA」，在输出目录找到 unsigned.ipa。使用自己的签名方式安装，例如在 Windows 的 <a href="https://sideloadly.io/" target="_blank" rel="noopener noreferrer">Sideloadly</a> 中选择设备和 IPA。这里不需要 Apple ID。首次建议用新存档，先备份旧存档。</p>
   <h3>4　检查加载情况</h3><p>在 iOS「文件」→「我的 iPhone」→「Stardew Valley」查看 ErrorLogs。已有 Mods 时，覆盖安装不会同步新选择。可导出 Mods.zip，解压后合并需要的子目录，保留 SDViOSTouchControls。不要在 Mods 下再套一层 Mods。</p>
-  <h3>5　手机管理器</h3><p>在游戏标题画面点 MODS。可导入 ZIP、登录 N 网、解析链接、启用或停用 Mod。完全关闭游戏后重新打开以应用变更。旧版升级时可从 Mods.zip 单独复制 XLGIOS.Manager 到手机的 Mods 目录。</p>
+  <h3>5　手机管理器</h3><p>在游戏标题画面点 MODS。可导入 ZIP、登录 N 网、解析链接、启用或停用 Mod。完全关闭游戏后重新打开以应用变更。升级前先备份存档和 Mod，重新打包并安装 IPA，按 README 更新 XLGIOS.Manager 和 SDViOSTouchControls。</p>
   <p>第三方移植存在兼容性差异。打包校验不代表所有 Mod 都能在真机启动。只使用自己信任的 Mod，不要分享包含付费游戏内容的 IPA。</p>
 </dialog>
 <div id="toast" role="status" hidden></div>

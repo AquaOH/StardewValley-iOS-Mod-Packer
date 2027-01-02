@@ -8,6 +8,26 @@ static void Throws(string reason,Action act){
     try{act();}catch(InvalidDataException ex) when(ex.Message==reason){return;}
     throw new Exception("Expected "+reason);
 }
+var lan = new LanCodec();
+var plain = new byte[]{1,2,3};
+Check(ReferenceEquals(plain,lan.CompressAbove(plain,4)));
+using(var stream = new MemoryStream(plain)){
+    stream.Position=1;
+    Check(!lan.TryDecompressStream(stream,out _) && stream.Position==1);
+}
+var random = new Random(42);
+foreach(int size in new[]{0,1,14,15,16,270,65536,1000000}){
+    var payload=new byte[size];
+    random.NextBytes(payload);
+    for(int i=size/2;i<size;i++)payload[i]=42;
+    var packet=lan.CompressAbove(payload,0);
+    Check(packet[0]==127 && lan.DecompressBytes(packet).SequenceEqual(payload));
+    using var stream=new MemoryStream(packet.Concat(plain).ToArray());
+    Check(lan.TryDecompressStream(stream,out var decoded) && decoded.SequenceEqual(payload));
+    Check(stream.Position==packet.Length);
+    Throws("Invalid LAN packet",()=>lan.DecompressBytes(packet[..^1]));
+}
+Throws("Invalid LAN packet",()=>lan.DecompressBytes(new byte[]{127,3,0,0,0,4,0,0,0,0,0,0}));
 var root=Directory.CreateTempSubdirectory("xlg-ios-check-");
 try{
     var pad=new PadInput<int>();

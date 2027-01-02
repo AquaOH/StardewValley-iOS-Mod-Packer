@@ -14,7 +14,7 @@ Windows 和 Linux 在设置中开启 nxm 接收，macOS 由系统管理默认应
 
 首次安装新版 IPA 后，等待 SMAPI 加载，在游戏标题画面点左上角的 **MODS**。手机端可导入 ZIP、登录 Nexus Mods、解析链接、停用、恢复和移除模组。修改后完全退出并重启游戏。点 EN / 中文可以切换界面语言。
 
-如果之前已装旧版，手机 Mods 非空时不会自动复制新插件。退出游戏，在工坊勾选手机管理器后导出 Mods.zip，解压并将 XLGIOS.Manager 整个目录放进手机 Stardew Valley 的 Mods 下。保留 SDViOSTouchControls，切勿覆盖原存档。详见 [中文 README](README.zh-CN.md)。
+升级到 v1.5.0 时，请先备份存档和 MOD，重新打包并覆盖安装 IPA。若手机仍加载旧插件，请按[升级步骤](README.zh-CN.md#从旧版升级)更新 XLGIOS.Manager 和 SDViOSTouchControls。仅导出 Mods.zip 无法更新游戏中的 Harmony 挂接点。
 
 ### 编辑模组配置
 
@@ -47,7 +47,7 @@ Windows 和 Linux 在设置中开启 nxm 接收，macOS 由系统管理默认应
 
 ## 第一次使用
 
-1. Windows 双击 **StardewValley-iOS-Mod-Packer.exe**，macOS 打开 **StardewValley-iOS-Mod-Packer.app**，Linux 运行 `./StardewValley-iOS-Mod-Packer`。默认浏览器会打开 [本机 WebUI](http://127.0.0.1:17816/)。程序只监听本机，无需安装 Python。完整保留程序目录。Mac 应用未公证，如被系统拦截请参阅 README。
+1. Windows 双击 **StardewValley-iOS-Mod-Packer.exe**，macOS 打开 **StardewValley-iOS-Mod-Packer.app**，Linux 运行 `./StardewValley-iOS-Mod-Packer`。默认浏览器会打开 [本机 WebUI](http://127.0.0.1:17816/)。程序只监听本机，无需安装 Python。完整保留程序目录。Mac 应用未经 Apple 公证。
 2. 看顶部的游戏版本和 SMAPI 版本。未自动找到时，点「更换目录」粘贴含有 `Stardew Valley.dll`、`Content`、`StardewModdingAPI.dll` 和 `smapi-internal` 的电脑游戏目录。需要先在电脑上安装 [SMAPI](https://smapi.io/)。
 3. 首次建议仅勾选 **Content Patcher** 测试。它是加载内容包的框架，本身通常不会让游戏画面发生明显变化。勾选手机管理器后，程序才会在本机编译并加入该组件。
 4. 核对右侧清单，点 **生成 IPA**，等待文件校验通过。点「输出目录」获取以 `-unsigned.ipa` 结尾的文件。相邻的 JSON 报告记录版本、所选 Mod、SHA-256 和验证范围。每次生成新文件，不覆盖旧包。
@@ -86,7 +86,7 @@ Windows 使用程序旁边的 `output` 和 `mod_library`。Mac 的数据根目�
 
 ## 源码与复现
 
-请按 [中文 README 的源码构建步骤](README.zh-CN.md#从源码构建) 准备开发环境。直接从源码启动完整服务时，请先在本机编译手机插件。
+安装 Python 3.13 和 .NET 8 SDK，在项目根目录创建并激活 Python 虚拟环境，运行 python -m pip install -r src/requirements.txt。准备好本机游戏和 SMAPI 后，依次用 Python 运行 src/prepare_runtime.py、src/build_mobile.py 和 src/server.py。
 
 - `python -m unittest discover -s src -p 'test_*.py'` 运行清单、依赖、压缩包、来源检查、运行时与 N 网模拟测试。
 - 安装 playwright 并准备好本机 Edge 后，`python src/test_web.py` 在临时目录测试浏览器流程。加上 `--build` 会在临时目录实际打包。浏览器测试使用装有 Content Patcher 的本机游戏，其中 SVE 依赖测试在已安装对应 Mod 时执行。

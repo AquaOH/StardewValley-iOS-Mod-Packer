@@ -2,6 +2,14 @@
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
+if(args.Length==3 && args[0]=="--scan"){
+    using var readResolver=new DefaultAssemblyResolver();
+    readResolver.AddSearchDirectory(Path.GetDirectoryName(args[1])!);
+    readResolver.AddSearchDirectory(Path.Combine(Path.GetDirectoryName(args[1])!,"smapi-internal"));
+    using var vanilla=ModuleDefinition.ReadModule(args[1]);
+    Weave.Prepare(vanilla,args[2],readResolver,true);
+    return;
+}
 if (args.Length != 3 || File.Exists(args[2])) throw new ArgumentException("Expected SMAPI input, iOS host and new output.");
 using var resolver = new DefaultAssemblyResolver();
 var game = Path.GetDirectoryName(Path.GetFullPath(args[0]))!;
@@ -76,4 +84,8 @@ path.Emit(OpCodes.Call, bundle);
 path.Emit(OpCodes.Ldstr, "Content");
 path.Emit(OpCodes.Call, combine);
 path.Emit(OpCodes.Ret);
+var workspace=Path.GetDirectoryName(Path.GetFullPath(args[2]))!;
+resolver.AddSearchDirectory(workspace);
+Weave.Loader(module,workspace);
 smapi.Write(args[2]);
+LanPort.Build(Path.Combine(game,"Stardew Valley.dll"), Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!,"Stardew Valley.dll"),resolver);

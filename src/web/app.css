@@ -47,3 +47,15 @@ dialog label{display:block;font-weight:600;margin-top:22px}dialog input{display:
 @media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr) 310px;gap:13px}.box{padding:17px}.drop{padding:13px;gap:9px;flex-wrap:wrap}.drop .actions{gap:5px}.drop button{padding:0 8px}.filters{flex-wrap:wrap}.tabs button{padding:0 9px}.banner{background-position:right -50px bottom}.row .origin{display:none}}
 @media(max-width:780px){.layout{display:flex;flex-direction:column;align-items:stretch}.left{display:contents}.imports{order:1}aside{order:2;position:static}.lib{order:3}.banner{margin:14px 0;height:auto;background-size:auto 110px;padding:18px;background-position:right -72px bottom}.nav{height:56px}.nav .actions{gap:4px}.brand{font-size:15px}.brand img{width:29px;margin-right:6px}.nav .flat{font-size:12px}.nav #quit{padding-left:8px}.search{min-width:135px;max-width:none}.versions{font-size:12px;gap:7px}.versions span+span{padding-left:7px}.drop .actions{margin-left:auto}}
 @media(max-width:590px){.banner{background-size:auto 92px;padding-bottom:78px;background-position:right bottom}.nav .flat i{display:none}.nav #quit i{display:flex}.drop .actions{width:100%}.drop .actions button{flex:1}.dark{padding:0 11px}.input{padding:0 8px}.remote{gap:6px}.row{gap:7px}.tabs{width:100%}.tabs button{flex:1}.config input{width:18px;height:18px}.input input{font-size:12px}.versions{gap:6px}h1{font-size:24px}}
+#compatCheck{width:auto;padding:0 9px;color:#226446;font-size:13px}
+#compat{width:min(620px,94vw)}
+#compatRows section{border-top:1px solid #dde6de;padding:14px 0;font-size:14px}
+.compatTitle,.compatCounts{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:7px}
+.compatTitle b{overflow-wrap:anywhere}
+.compatTitle span{font-size:12px;color:#226446}
+.compatTitle .warn{color:#a34719}
+.compatCounts{justify-content:start;margin-top:9px}
+.compatCounts>span{background:#eff5ee;border-radius:6px;padding:4px 7px;font-size:12px}
+#compatRows details{margin-top:9px;font-size:13px}
+#compatRows summary{cursor:pointer;color:#226446}
+#compatRows code{display:block;margin-top:8px;overflow-wrap:anywhere}

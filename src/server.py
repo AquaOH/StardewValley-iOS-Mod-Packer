@@ -138,6 +138,10 @@ def create(home,port,resources=None):
             return nexus.lookup(data['link'],data.get('key','').strip(),state['mods'])
         with guard:
             if action=='state': return listing()
+            if action=='compatibility':
+                if state['status']['error']:raise Problem(state['status']['error'])
+                with tempfile.TemporaryDirectory() as tmp:
+                    return local_setup.port_smapi(state['game'],host,Path(tmp),state['mods'],scan=True)
             if action=='plan':
                 chosen,errors=plan(data)
                 return {'keys':[m.key for m in chosen],'errors':errors}

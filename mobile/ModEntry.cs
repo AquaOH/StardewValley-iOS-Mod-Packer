@@ -11,10 +11,22 @@ public sealed class ModEntry : Mod
     bool drawing;
     public override void Entry(IModHelper helper)
     {
+        try {
+            if (LanCompression.Install()) Monitor.Log("LAN managed LZ4 enabled", LogLevel.Info);
+            else Monitor.Log("LAN compression provider unchanged", LogLevel.Warn);
+        } catch (Exception ex) {
+            Monitor.Log("LAN compression setup failed: " + ex.Message, LogLevel.Error);
+        }
+        helper.Events.GameLoop.GameLaunched+=(_,_)=>{
+            try { LanFields.Install(s=>Monitor.Log(s,LogLevel.Info)); }
+            catch(Exception ex) { Monitor.Log("LAN SpaceCore setup failed: "+ex,LogLevel.Error); }
+        };
         helper.Events.GameLoop.UpdateTicking+=InputTick;
         helper.Events.Input.ButtonPressed+=(_,e)=>view?.KeyObserved(e.Button);
         helper.Events.GameLoop.UpdateTicked+=(_,_)=>view?.AfterTick();
         helper.Events.GameLoop.OneSecondUpdateTicked+=(_,_)=>{
+            try { HookStatus.Trace(s=>Monitor.Log(s,LogLevel.Info)); }
+            catch(Exception e){Monitor.LogOnce("Harmony report: "+e.Message,LogLevel.Warn);}
             if(drawing)return;
             drawing=true;
             UIApplication.SharedApplication.BeginInvokeOnMainThread(()=>{
@@ -160,6 +172,7 @@ internal sealed partial class ManagerView
         if(page==0)Installed();
         else if(page==1)Add();
         else if(page==2)AccountPage();
+        else if(page==4)Compatibility();
         else History();
         scroll.ContentSize=new CGSize(w,Math.Max(y+20,h-75));
     }
@@ -176,7 +189,8 @@ internal sealed partial class ManagerView
         var count=mods.Count(m=>m.Enabled);
         var caption=L($"已启用 {count} / {mods.Count}  ·  标有「内置」的组件受保护",$"{count} / {mods.Count} enabled  ·  Built-in components are protected");
         if(library.Invalid>0)caption+=L($"  ·  {library.Invalid} 个无效清单",$"  ·  {library.Invalid} invalid manifests");
-        scroll!.AddSubview(Label(caption,new CGRect(4,0,w-119,34)));
+        scroll!.AddSubview(Label(caption,new CGRect(4,0,w-236,40)));
+        scroll.AddSubview(Button(L("兼容性","Harmony"),new CGRect(w-226,0,110,44),()=>Tab(4)));
         scroll.AddSubview(Button(L("移除记录","Backups"),new CGRect(w-109,0,109,44),()=>Tab(3)));
         y=52;
         foreach(var item in mods)
